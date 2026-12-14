@@ -80,6 +80,14 @@ async function logout() {
         </NuxtLink>
 
         <NuxtLink
+          to="/admin/akun-jemaat"
+          class="sidebar-link"
+          @click="tutupSidebar"
+        >
+          Akun Jemaat
+        </NuxtLink>
+
+        <NuxtLink
           to="/admin/kegiatan"
           class="sidebar-link"
           @click="tutupSidebar"
@@ -133,6 +141,14 @@ async function logout() {
           @click="tutupSidebar"
         >
           Informasi Publik
+        </NuxtLink>
+
+        <NuxtLink
+          to="/admin/pengajuan-surat"
+          class="sidebar-link"
+          @click="tutupSidebar"
+        >
+          Pengajuan Surat
         </NuxtLink>
 
         <NuxtLink

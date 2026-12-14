@@ -51,6 +51,10 @@ function tutupMenu() {
           <NuxtLink class="nav-link" to="/informasi">
             Informasi
           </NuxtLink>
+
+          <NuxtLink class="nav-link" to="/portal/login">
+            Portal Jemaat
+          </NuxtLink>
         </div>
 
         <div class="d-flex align-items-center gap-2">
@@ -142,6 +146,14 @@ function tutupMenu() {
             </NuxtLink>
 
             <NuxtLink
+              class="mobile-nav-link"
+              to="/portal/login"
+              @click="tutupMenu"
+            >
+              Portal Jemaat
+            </NuxtLink>
+
+            <NuxtLink
               to="/#kontak"
               class="btn btn-gkii-primary mt-3"
               @click="tutupMenu"
@@ -170,6 +182,7 @@ function tutupMenu() {
           <div class="col-md-5 text-md-end">
             <NuxtLink to="/profil-gereja" class="footer-link">Profil Gereja</NuxtLink>
             <NuxtLink to="/jadwal-pelayanan" class="footer-link">Jadwal Pelayanan</NuxtLink>
+            <NuxtLink to="/portal/login" class="footer-link">Portal Jemaat</NuxtLink>
           </div>
         </div>
       </div>

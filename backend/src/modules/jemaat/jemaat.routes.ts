@@ -10,10 +10,12 @@ import type {
 } from './jemaat.service.js';
 import {
   createJemaat,
+  createAkunJemaat,
   deleteJemaat,
   getAllJemaat,
   getJemaatById,
-  updateJemaat
+  updateJemaat,
+  resetPasswordAkunJemaat
 } from './jemaat.service.js';
 
 export const jemaatRouter = Router();
@@ -152,6 +154,10 @@ function isUniqueViolation(error: unknown): boolean {
   );
 }
 
+function readPassword(value: unknown): string | null {
+  return typeof value === 'string' && value.length >= 12 ? value : null;
+}
+
 jemaatRouter.get('/', async (request, response) => {
   const search =
     typeof request.query.search === 'string'
@@ -181,6 +187,31 @@ jemaatRouter.get('/:id', async (request, response) => {
   }
 
   return response.status(200).json({ data: jemaat });
+});
+
+jemaatRouter.post('/:id/akun', async (request, response) => {
+  const idJemaat = parseId(request.params.id);
+  const email = typeof request.body?.email === 'string' ? request.body.email.trim().toLowerCase() : '';
+  const password = readPassword(request.body?.password);
+  if (!idJemaat || !/^\S+@\S+\.\S+$/.test(email) || !password) {
+    return response.status(400).json({ message: 'Email valid dan password minimal 12 karakter wajib diisi.' });
+  }
+  try {
+    return response.status(201).json({ data: await createAkunJemaat(idJemaat, email, password) });
+  } catch (error) {
+    if ((error as Error).message === 'JEMAAT_TIDAK_DITEMUKAN') return response.status(404).json({ message: 'Data jemaat tidak ditemukan.' });
+    if (isUniqueViolation(error)) return response.status(409).json({ message: 'Email atau akun untuk jemaat ini sudah digunakan.' });
+    console.error('Create akun jemaat error:', error);
+    return response.status(500).json({ message: 'Akun jemaat belum dapat dibuat.' });
+  }
+});
+
+jemaatRouter.put('/:id/akun/password', async (request, response) => {
+  const idJemaat = parseId(request.params.id);
+  const password = readPassword(request.body?.password);
+  if (!idJemaat || !password) return response.status(400).json({ message: 'Password minimal 12 karakter wajib diisi.' });
+  const updated = await resetPasswordAkunJemaat(idJemaat, password);
+  return updated ? response.status(204).send() : response.status(404).json({ message: 'Akun jemaat tidak ditemukan.' });
 });
 
 jemaatRouter.post('/', async (request, response) => {

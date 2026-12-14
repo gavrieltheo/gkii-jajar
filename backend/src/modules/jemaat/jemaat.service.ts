@@ -1,4 +1,5 @@
 import { pool } from '../../database/pool.js';
+import bcrypt from 'bcryptjs';
 
 export type JenisKelamin = 'LAKI_LAKI' | 'PEREMPUAN';
 export type HubunganKeluarga = 'KEPALA_KELUARGA' | 'PASANGAN' | 'ANAK' | 'ANAK_ANGKAT' | 'ANGGOTA_LAIN';
@@ -45,6 +46,14 @@ export type JemaatInput = {
   pekerjaan: string | null;
   kewarganegaraan: string | null;
   statusJemaat: StatusJemaat;
+};
+
+export type AkunJemaat = {
+  idUser: number;
+  idJemaat: number;
+  nama: string;
+  email: string;
+  role: 'JEMAAT';
 };
 
 export async function getAllJemaat(search = ''): Promise<Jemaat[]> {
@@ -227,5 +236,35 @@ export async function deleteJemaat(idJemaat: number): Promise<boolean> {
     [idJemaat]
   );
 
+  return result.rowCount === 1;
+}
+
+export async function createAkunJemaat(
+  idJemaat: number,
+  email: string,
+  password: string
+): Promise<AkunJemaat> {
+  const jemaat = await getJemaatById(idJemaat);
+  if (!jemaat) throw new Error('JEMAAT_TIDAK_DITEMUKAN');
+  const passwordHash = await bcrypt.hash(password, 12);
+  const result = await pool.query<AkunJemaat>(
+    `INSERT INTO users (nama, email, password_hash, role, id_jemaat)
+     VALUES ($1, $2, $3, 'JEMAAT', $4)
+     RETURNING id_user AS "idUser", id_jemaat AS "idJemaat", nama, email, role`,
+    [jemaat.namaLengkap, email.trim().toLowerCase(), passwordHash, idJemaat]
+  );
+  return result.rows[0];
+}
+
+export async function resetPasswordAkunJemaat(
+  idJemaat: number,
+  password: string
+): Promise<boolean> {
+  const passwordHash = await bcrypt.hash(password, 12);
+  const result = await pool.query(
+    `UPDATE users SET password_hash = $2, updated_at = CURRENT_TIMESTAMP
+     WHERE id_jemaat = $1 AND role = 'JEMAAT'`,
+    [idJemaat, passwordHash]
+  );
   return result.rowCount === 1;
 }

@@ -10,6 +10,7 @@ type AdminRow = {
     password_hash: string;
     role: string;
     status: string;
+    id_jemaat: number | null;
 };
 
 export type LoginInput = {
@@ -20,7 +21,7 @@ export type LoginInput = {
 export async function loginAdmin(input: LoginInput) {
     const result = await pool.query<AdminRow> (
         `
-            SELECT id_user, nama, email, password_hash, role, status  
+            SELECT id_user, nama, email, password_hash, role, status, id_jemaat
             FROM users
             WHERE LOWER(email) = LOWER($1)
             LIMIT 1     
@@ -47,7 +48,8 @@ export async function loginAdmin(input: LoginInput) {
         {
             sub: admin.id_user,
             email: admin.email,
-            role: admin.role
+            role: admin.role,
+            idJemaat: admin.id_jemaat
         },
         env.jwtSecret,
         { expiresIn: '8h' }
@@ -59,7 +61,8 @@ export async function loginAdmin(input: LoginInput) {
             id: admin.id_user,
             nama: admin.nama,
             email: admin.email,
-            role: admin.role
+            role: admin.role,
+            idJemaat: admin.id_jemaat
         }
     };
 }

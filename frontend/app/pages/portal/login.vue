@@ -1,0 +1,11 @@
+<script setup lang="ts">
+type LoginResponse = { token: string; admin: { id: number; nama: string; email: string; role: 'ADMIN' | 'JEMAAT'; idJemaat: number | null } }
+const { apiFetchRaw } = useApi()
+const email = ref(''); const password = ref(''); const error = ref(''); const loading = ref(false)
+const token = useCookie<string | null>('gkii_jemaat_token', { sameSite: 'lax' })
+const data = useCookie<LoginResponse['admin'] | null>('gkii_jemaat_data', { sameSite: 'lax' })
+async function masuk() { error.value = ''; loading.value = true; try { const response = await apiFetchRaw<LoginResponse>('/auth/login', { method: 'POST', body: { email: email.value, password: password.value } }); if (response.admin.role !== 'JEMAAT') { error.value = 'Gunakan halaman admin untuk akun administrator.'; return }; token.value = response.token; data.value = response.admin; await navigateTo('/portal') } catch (caught: unknown) { error.value = (caught as { data?: { message?: string } }).data?.message ?? 'Login gagal.' } finally { loading.value = false } }
+useHead({ title: 'Portal Jemaat | GKII Jajar Solo' })
+</script>
+<template><main class="portal-login"><section><NuxtLink to="/" class="brand">GKII Jajar Solo</NuxtLink><p class="label">PORTAL JEMAAT</p><h1>Masuk ke layanan jemaat</h1><p>Ajukan dan pantau surat keterangan jemaat Anda.</p><div v-if="error" class="alert alert-danger">{{ error }}</div><form @submit.prevent="masuk"><label>Email<input v-model="email" type="email" class="form-control" required></label><label>Password<input v-model="password" type="password" class="form-control" required></label><button class="btn btn-gkii-primary w-100" :disabled="loading">{{ loading ? 'Memproses…' : 'Masuk' }}</button></form></section></main></template>
+<style scoped>.portal-login{align-items:center;background:var(--gkii-cream);display:flex;justify-content:center;min-height:100vh;padding:1.5rem}.portal-login section{background:var(--gkii-surface);box-shadow:0 1rem 2.5rem rgb(24 33 38 / 10%);max-width:28rem;padding:2rem;width:100%}.brand{color:var(--gkii-green-900);font-weight:700;text-decoration:none}.label{color:var(--gkii-gold-500);font-size:.75rem;font-weight:700;letter-spacing:.12em;margin-top:2rem}label{display:block;margin:1rem 0}input{margin-top:.4rem;min-height:44px}</style>

@@ -23,6 +23,7 @@ import {
   informasiPublikRouter
 } from './modules/informasi-publik/informasi-publik.routes.js';
 import { laporanRouter } from './modules/laporan/laporan.routes.js';
+import { suratPermohonanAdminRouter, suratPermohonanRouter } from './modules/surat-permohonan/surat-permohonan.routes.js';
 
 export const app = express();
 
@@ -76,6 +77,8 @@ app.use(
   jadwalPelayananPublicRouter
 );
 app.use('/api/laporan', requireAdmin, laporanRouter);
+app.use('/api/surat-permohonan', suratPermohonanRouter);
+app.use('/api/admin/surat-permohonan', suratPermohonanAdminRouter);
 
 app.get('/api/health', async (_request, response) => {
   try {
