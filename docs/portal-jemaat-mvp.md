@@ -12,8 +12,11 @@ gereja disetujui.
 - Akun `ADMIN` dapat melihat seluruh permohonan dan mengubah statusnya.
 - Akun `JEMAAT` ditautkan ke tepat satu data `jemaat`; ia hanya dapat melihat,
   membuat, dan membatalkan permohonannya sendiri selama masih `DIAJUKAN`.
-- Pendaftaran mandiri tidak tersedia. Admin membuat atau mengaktifkan akun
-  jemaat agar seseorang tidak dapat mengklaim data jemaat lain.
+- Pendaftaran mandiri tidak tersedia. Admin mengaktifkan **email Google** pada
+  data jemaat agar seseorang tidak dapat mengklaim data jemaat lain.
+- Jemaat masuk dengan Google OpenID Connect. Server hanya menerbitkan sesi bila
+  email Google sudah aktif, terverifikasi oleh Google, dan cocok dengan data
+  jemaat yang diaktifkan admin. Password jemaat tidak dipakai.
 
 ## Resource dan status
 
@@ -28,9 +31,10 @@ Status yang valid: `DIAJUKAN`, `PERLU_PERBAIKAN`, `DIPROSES`, `SELESAI`,
 
 | Endpoint | Akses | Kegunaan |
 | --- | --- | --- |
-| `POST /api/auth/login` | Admin/Jemaat | Menghasilkan token dengan peran pengguna. |
-| `POST /api/jemaat/:id/akun` | Admin | Membuat akun jemaat dengan password sementara. |
-| `PUT /api/jemaat/:id/akun/password` | Admin | Mereset password akun jemaat. |
+| `POST /api/auth/login` | Admin | Menghasilkan token admin berbasis email/password. |
+| `GET /api/auth/google` | Publik | Memulai Google authorization-code flow untuk Portal Jemaat. |
+| `GET /api/auth/google/callback` | Google | Memverifikasi `state`, menukar authorization code, lalu mengarahkan kembali ke Portal Jemaat. |
+| `POST /api/jemaat/:id/akun` | Admin | Mengaktifkan email Google untuk satu data jemaat. |
 | `GET /api/surat-permohonan/saya` | Jemaat | Daftar permohonan milik pemohon. |
 | `POST /api/surat-permohonan` | Jemaat | Mengajukan surat keterangan jemaat. |
 | `DELETE /api/surat-permohonan/:id` | Jemaat | Membatalkan permohonan yang masih diajukan. |
@@ -40,3 +44,12 @@ Status yang valid: `DIAJUKAN`, `PERLU_PERBAIKAN`, `DIPROSES`, `SELESAI`,
 Kesalahan yang penting: `401` token hilang/tidak valid, `403` peran tidak
 berhak atau mencoba membuka milik orang lain, `400` data/status tidak valid,
 dan `404` permohonan tidak ditemukan.
+
+## Konfigurasi Google OAuth
+
+Backend memerlukan `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, dan
+`GOOGLE_REDIRECT_URI`. Redirect URI harus persis sama dengan yang didaftarkan
+di Google Cloud, misalnya
+`https://gkii-jajar-production.up.railway.app/api/auth/google/callback`.
+Untuk lokal gunakan callback lokal yang sesuai. Nilai rahasia tidak boleh
+disimpan dalam Git atau disalin ke frontend.

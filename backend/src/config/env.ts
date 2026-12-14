@@ -27,5 +27,8 @@ export const env = {
   databaseUrl: required('DATABASE_URL'),
   dbSsl: nodeProcess.env.DB_SSL === 'true',
   jwtSecret: required('JWT_SECRET'),
-  frontendUrl: nodeProcess.env.FRONTEND_URL ?? 'http://localhost:3000'
+  frontendUrl: nodeProcess.env.FRONTEND_URL ?? 'http://localhost:3000',
+  googleClientId: nodeProcess.env.GOOGLE_CLIENT_ID ?? '',
+  googleClientSecret: nodeProcess.env.GOOGLE_CLIENT_SECRET ?? '',
+  googleRedirectUri: nodeProcess.env.GOOGLE_REDIRECT_URI ?? ''
 };

@@ -1,5 +1,6 @@
 import { pool } from '../../database/pool.js';
 import bcrypt from 'bcryptjs';
+import { randomUUID } from 'node:crypto';
 
 export type JenisKelamin = 'LAKI_LAKI' | 'PEREMPUAN';
 export type HubunganKeluarga = 'KEPALA_KELUARGA' | 'PASANGAN' | 'ANAK' | 'ANAK_ANGKAT' | 'ANGGOTA_LAIN';
@@ -89,7 +90,6 @@ export async function getAllJemaat(search = ''): Promise<Jemaat[]> {
 
   return result.rows;
 }
-
 export async function getJemaatById(
   idJemaat: number
 ): Promise<Jemaat | null> {
@@ -241,12 +241,13 @@ export async function deleteJemaat(idJemaat: number): Promise<boolean> {
 
 export async function createAkunJemaat(
   idJemaat: number,
-  email: string,
-  password: string
+  email: string
 ): Promise<AkunJemaat> {
   const jemaat = await getJemaatById(idJemaat);
   if (!jemaat) throw new Error('JEMAAT_TIDAK_DITEMUKAN');
-  const passwordHash = await bcrypt.hash(password, 12);
+  // Akun jemaat tidak memakai password aplikasi. Kolom ini tetap diisi agar
+  // skema users yang juga dipakai admin tidak perlu dilonggarkan.
+  const passwordHash = await bcrypt.hash(randomUUID(), 12);
   const result = await pool.query<AkunJemaat>(
     `INSERT INTO users (nama, email, password_hash, role, id_jemaat)
      VALUES ($1, $2, $3, 'JEMAAT', $4)
@@ -254,17 +255,4 @@ export async function createAkunJemaat(
     [jemaat.namaLengkap, email.trim().toLowerCase(), passwordHash, idJemaat]
   );
   return result.rows[0];
-}
-
-export async function resetPasswordAkunJemaat(
-  idJemaat: number,
-  password: string
-): Promise<boolean> {
-  const passwordHash = await bcrypt.hash(password, 12);
-  const result = await pool.query(
-    `UPDATE users SET password_hash = $2, updated_at = CURRENT_TIMESTAMP
-     WHERE id_jemaat = $1 AND role = 'JEMAAT'`,
-    [idJemaat, passwordHash]
-  );
-  return result.rowCount === 1;
 }

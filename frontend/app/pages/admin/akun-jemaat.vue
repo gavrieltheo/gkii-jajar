@@ -6,15 +6,14 @@ const authorization = computed(() => ({ Authorization: `Bearer ${tokenAdmin.valu
 const { data: daftarJemaat, pending } = await useAsyncData('admin-akun-jemaat', async () => (await apiFetch<Jemaat[]>('/jemaat', { headers: authorization.value })).data)
 const idJemaat = ref<number | null>(null)
 const email = ref('')
-const password = ref('')
 const pesan = ref('')
 const error = ref('')
 const menyimpan = ref(false)
 async function buatAkun() {
   pesan.value = ''; error.value = ''
-  if (!idJemaat.value || !email.value.trim() || password.value.length < 12) { error.value = 'Pilih jemaat, isi email, dan gunakan password minimal 12 karakter.'; return }
+  if (!idJemaat.value || !email.value.trim()) { error.value = 'Pilih jemaat dan isi email Google-nya.'; return }
   menyimpan.value = true
-  try { await apiFetch(`/jemaat/${idJemaat.value}/akun`, { method: 'POST', headers: authorization.value, body: { email: email.value, password: password.value } }); pesan.value = 'Akun jemaat dibuat. Sampaikan password sementara ini secara pribadi, lalu hapus dari catatan Anda.'; password.value = '' }
+  try { await apiFetch(`/jemaat/${idJemaat.value}/akun`, { method: 'POST', headers: authorization.value, body: { email: email.value } }); pesan.value = 'Akses Google jemaat sudah diaktifkan. Jemaat dapat masuk memakai email ini setelah Login Google dikonfigurasi.'; email.value = '' }
   catch (caught: unknown) { error.value = (caught as { data?: { message?: string } }).data?.message ?? 'Akun belum dapat dibuat.' }
   finally { menyimpan.value = false }
 }
@@ -23,8 +22,8 @@ definePageMeta({ layout: 'admin', middleware: ['admin'] })
 </script>
 
 <template><div>
-  <div class="page-heading"><div><p class="page-label mb-2">PORTAL JEMAAT</p><h1 class="h2 mb-2">Aktivasi akun jemaat</h1><p class="text-secondary mb-0">Buat akun hanya setelah identitas jemaat diverifikasi.</p></div></div>
-  <section class="data-panel p-4"><div v-if="pesan" class="alert alert-success" role="status">{{ pesan }}</div><div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div><form class="row g-3" @submit.prevent="buatAkun"><div class="col-12"><label for="jemaat" class="form-label">Jemaat</label><select id="jemaat" v-model.number="idJemaat" class="form-select" :disabled="pending"><option :value="null">Pilih jemaat</option><option v-for="jemaat in daftarJemaat" :key="jemaat.idJemaat" :value="jemaat.idJemaat">{{ jemaat.namaLengkap }}{{ jemaat.telepon ? ` — ${jemaat.telepon}` : '' }}</option></select></div><div class="col-md-6"><label for="email" class="form-label">Email akun</label><input id="email" v-model="email" type="email" class="form-control" autocomplete="off" required></div><div class="col-md-6"><label for="password" class="form-label">Password sementara</label><input id="password" v-model="password" type="password" minlength="12" class="form-control" autocomplete="new-password" required><div class="form-text">Minimal 12 karakter. Password tidak ditampilkan lagi setelah dibuat.</div></div><div class="col-12"><button type="submit" class="btn btn-gkii-primary" :disabled="menyimpan">{{ menyimpan ? 'Membuat akun…' : 'Buat akun jemaat' }}</button></div></form></section>
+  <div class="page-heading"><div><p class="page-label mb-2">PORTAL JEMAAT</p><h1 class="h2 mb-2">Aktivasi akses Google jemaat</h1><p class="text-secondary mb-0">Aktifkan hanya setelah identitas serta email Google jemaat diverifikasi.</p></div></div>
+  <section class="data-panel p-4"><div v-if="pesan" class="alert alert-success" role="status">{{ pesan }}</div><div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div><form class="row g-3" @submit.prevent="buatAkun"><div class="col-12"><label for="jemaat" class="form-label">Jemaat</label><select id="jemaat" v-model.number="idJemaat" class="form-select" :disabled="pending"><option :value="null">Pilih jemaat</option><option v-for="jemaat in daftarJemaat" :key="jemaat.idJemaat" :value="jemaat.idJemaat">{{ jemaat.namaLengkap }}{{ jemaat.telepon ? ` — ${jemaat.telepon}` : '' }}</option></select></div><div class="col-12"><label for="email" class="form-label">Email Google yang disetujui</label><input id="email" v-model="email" type="email" class="form-control" autocomplete="off" required><div class="form-text">Tidak ada password jemaat. Email ini harus sama dengan akun Google yang dipakai jemaat saat masuk.</div></div><div class="col-12"><button type="submit" class="btn btn-gkii-primary" :disabled="menyimpan">{{ menyimpan ? 'Mengaktifkan…' : 'Aktifkan akses Google' }}</button></div></form></section>
 </div></template>
 
 <style scoped>
