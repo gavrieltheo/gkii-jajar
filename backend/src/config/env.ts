@@ -30,5 +30,8 @@ export const env = {
   frontendUrl: nodeProcess.env.FRONTEND_URL ?? 'http://localhost:3000',
   googleClientId: nodeProcess.env.GOOGLE_CLIENT_ID ?? '',
   googleClientSecret: nodeProcess.env.GOOGLE_CLIENT_SECRET ?? '',
-  googleRedirectUri: nodeProcess.env.GOOGLE_REDIRECT_URI ?? ''
+  googleRedirectUri: nodeProcess.env.GOOGLE_REDIRECT_URI ?? '',
+  supabaseUrl: nodeProcess.env.SUPABASE_URL ?? '',
+  supabaseServiceRoleKey: nodeProcess.env.SUPABASE_SERVICE_ROLE_KEY ?? '',
+  supabaseStorageBucket: nodeProcess.env.SUPABASE_STORAGE_BUCKET ?? 'surat-jemaat'
 };
