@@ -59,10 +59,10 @@ function tutupMenu() {
 
         <div class="d-flex align-items-center gap-2">
           <NuxtLink
-            to="/#kontak"
+            to="/#lokasi"
             class="btn btn-gkii-primary d-none d-lg-inline-flex"
           >
-            Hubungi Kami
+            Lokasi & Kontak
           </NuxtLink>
 
           <button
@@ -154,11 +154,11 @@ function tutupMenu() {
             </NuxtLink>
 
             <NuxtLink
-              to="/#kontak"
+              to="/#lokasi"
               class="btn btn-gkii-primary mt-3"
               @click="tutupMenu"
             >
-              Hubungi Kami
+              Lokasi & Kontak
             </NuxtLink>
           </div>
         </div>
