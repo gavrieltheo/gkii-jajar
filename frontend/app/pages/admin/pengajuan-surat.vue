@@ -57,6 +57,7 @@ const riwayatTerbuka = ref<number | null>(null);
 const nomorSuratSedangDiubah = ref<number | null>(null);
 const permohonanDikelola = ref<Permohonan | null>(null);
 const tindakanModal = ref<TindakanModal>("DIPROSES");
+const ringkasanErrorModal = ref<HTMLElement | null>(null);
 const kataKunci = ref("");
 const statusDipilih = ref<Status | "">("");
 const tampilanArsip = ref<"AKTIF" | "ARSIP">("AKTIF");
@@ -66,6 +67,11 @@ const permohonanRiwayat = computed(
       (item) => item.idPermohonan === riwayatTerbuka.value,
     ) ?? null,
 );
+watch(gagal, async (pesanError) => {
+  if (!pesanError || !permohonanDikelola.value) return;
+  await nextTick();
+  ringkasanErrorModal.value?.focus();
+});
 const daftarTersaring = computed(() => {
   const pencarian = kataKunci.value.trim().toLocaleLowerCase("id-ID");
   return (permohonan.value ?? []).filter((item) => {
@@ -202,7 +208,6 @@ function bukaKelola(item: Permohonan) {
 function tutupKelola() {
   if (diproses.value) return;
   permohonanDikelola.value = null;
-  gagal.value = "";
 }
 async function simpanTindakanModal() {
   const item = permohonanDikelola.value;
@@ -310,7 +315,7 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
     <div v-if="pesan" class="alert alert-success" role="status">
       {{ pesan }}
     </div>
-    <div v-if="gagal" class="alert alert-danger" role="alert">{{ gagal }}</div>
+    <div v-if="gagal && !permohonanDikelola" class="alert alert-danger" role="alert">{{ gagal }}</div>
     <section class="data-panel">
       <div v-if="pending" class="p-4">Memuat pengajuan…</div>
       <div v-else-if="error" class="p-4 text-danger">
@@ -393,8 +398,7 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                 <td>{{ item.catatanPemohon || "—" }}</td>
                 <td class="nomor-surat-cell">
                   <template v-if="item.status === 'DIPROSES'">
-                    <label class="visually-hidden" :for="`nomor-surat-${item.idPermohonan}`">Nomor surat</label>
-                    <input :id="`nomor-surat-${item.idPermohonan}`" v-model="nomorSurat[item.idPermohonan]" class="form-control form-control-sm" maxlength="100" placeholder="Contoh: 012/GKII-JJR/XII/2026" />
+                    <span class="text-secondary">Diisi saat menyelesaikan</span>
                   </template>
                   <template v-else-if="item.status === 'SELESAI'">
                     <div v-if="nomorSuratSedangDiubah === item.idPermohonan" class="nomor-surat-editor">
@@ -500,7 +504,10 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
           </div>
           <button class="btn btn-sm btn-secondary" type="button" :disabled="Boolean(diproses)" @click="tutupKelola">Tutup</button>
         </div>
-        <form @submit.prevent="simpanTindakanModal">
+        <form novalidate @submit.prevent="simpanTindakanModal">
+          <div v-if="gagal" ref="ringkasanErrorModal" class="alert alert-danger" role="alert" tabindex="-1">
+            {{ gagal }}
+          </div>
           <label class="form-label" for="tindakan-surat">Tindakan</label>
           <select id="tindakan-surat" v-model="tindakanModal" class="form-select mb-3" :disabled="Boolean(diproses)">
             <option v-if="permohonanDikelola.status !== 'DIPROSES'" value="DIPROSES">Proses permohonan</option>
@@ -510,10 +517,10 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
             <option value="DIBATALKAN">Batalkan permohonan</option>
           </select>
           <template v-if="tindakanModal === 'SELESAI'">
-            <label class="form-label" :for="`nomor-modal-${permohonanDikelola.idPermohonan}`">Nomor surat</label>
-            <input :id="`nomor-modal-${permohonanDikelola.idPermohonan}`" v-model="nomorSurat[permohonanDikelola.idPermohonan]" class="form-control mb-3" maxlength="100" placeholder="Contoh: 012/GKII-JJR/XII/2026" :disabled="Boolean(diproses)" />
-            <label class="form-label" :for="`pdf-modal-${permohonanDikelola.idPermohonan}`">PDF surat final <span class="text-secondary">(maks. 10 MB)</span></label>
-            <input :id="`pdf-modal-${permohonanDikelola.idPermohonan}`" class="form-control" type="file" accept="application/pdf" :disabled="Boolean(diproses)" @change="pilihPdf(permohonanDikelola.idPermohonan, $event)" />
+            <label class="form-label" :for="`nomor-modal-${permohonanDikelola.idPermohonan}`">Nomor surat <span class="text-danger">(wajib diisi)</span></label>
+            <input :id="`nomor-modal-${permohonanDikelola.idPermohonan}`" v-model="nomorSurat[permohonanDikelola.idPermohonan]" class="form-control mb-3" maxlength="100" placeholder="Contoh: 012/GKII-JJR/XII/2026" required :disabled="Boolean(diproses)" />
+            <label class="form-label" :for="`pdf-modal-${permohonanDikelola.idPermohonan}`">PDF surat final <span class="text-danger">(wajib diisi)</span> <span class="text-secondary">(maks. 10 MB)</span></label>
+            <input :id="`pdf-modal-${permohonanDikelola.idPermohonan}`" class="form-control" type="file" accept="application/pdf" required :disabled="Boolean(diproses)" @change="pilihPdf(permohonanDikelola.idPermohonan, $event)" />
           </template>
           <template v-else>
             <label class="form-label" :for="`catatan-modal-${permohonanDikelola.idPermohonan}`">Catatan untuk jemaat <span v-if="['PERLU_PERBAIKAN', 'DITOLAK', 'DIBATALKAN'].includes(tindakanModal)" class="text-danger">(wajib)</span></label>

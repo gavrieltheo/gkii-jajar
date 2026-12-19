@@ -125,10 +125,14 @@ function mulaiRevisi(item: Permohonan) {
   error.value = "";
 }
 async function kirimUlang() {
-  if (!revisiId.value || !revisi.tujuan.trim()) return;
-  mengirimRevisi.value = true;
   pesan.value = "";
   error.value = "";
+  if (!revisiId.value) return;
+  if (!revisi.tujuan.trim()) {
+    error.value = "Tujuan surat wajib diisi sebelum perbaikan dikirim ulang.";
+    return;
+  }
+  mengirimRevisi.value = true;
   try {
     await apiFetch(`/surat-permohonan/${revisiId.value}`, {
       method: "PUT",
@@ -189,10 +193,10 @@ useHead({ title: "Portal Jemaat | GKII Jajar Solo" });
       <section class="panel">
         <h2>Ajukan surat keterangan jemaat</h2>
         <div v-if="pesan" class="alert alert-success">{{ pesan }}</div>
-        <div v-if="error" class="alert alert-danger">{{ error }}</div>
-        <form class="row g-3" @submit.prevent="kirim">
+        <div v-if="error && !revisiId" class="alert alert-danger" role="alert">{{ error }}</div>
+        <form class="row g-3" novalidate @submit.prevent="kirim">
           <div class="col-12">
-            <label class="form-label">Tujuan surat</label
+            <label class="form-label">Tujuan surat <span class="text-danger">(wajib diisi)</span></label
             ><input
               v-model="tujuan"
               class="form-control"
@@ -201,7 +205,7 @@ useHead({ title: "Portal Jemaat | GKII Jajar Solo" });
             />
           </div>
           <div class="col-md-6">
-            <label class="form-label">Dibutuhkan tanggal</label
+            <label class="form-label">Dibutuhkan tanggal <span class="text-secondary">(opsional)</span></label
             ><input
               v-model="tanggalDibutuhkan"
               type="date"
@@ -209,7 +213,7 @@ useHead({ title: "Portal Jemaat | GKII Jajar Solo" });
             />
           </div>
           <div class="col-12">
-            <label class="form-label">Catatan tambahan</label
+            <label class="form-label">Catatan tambahan <span class="text-secondary">(opsional)</span></label
             ><textarea
               v-model="catatanPemohon"
               class="form-control"
@@ -341,9 +345,12 @@ useHead({ title: "Portal Jemaat | GKII Jajar Solo" });
                     <p class="fw-semibold mb-3">
                       Perbaiki data lalu kirim ulang
                     </p>
-                    <form class="row g-3" @submit.prevent="kirimUlang">
+                    <form class="row g-3" novalidate @submit.prevent="kirimUlang">
+                      <div v-if="error" class="col-12">
+                        <div class="alert alert-danger mb-0" role="alert">{{ error }}</div>
+                      </div>
                       <div class="col-12">
-                        <label class="form-label">Tujuan surat</label
+                        <label class="form-label">Tujuan surat <span class="text-danger">(wajib diisi)</span></label
                         ><input
                           v-model="revisi.tujuan"
                           class="form-control"
@@ -351,7 +358,7 @@ useHead({ title: "Portal Jemaat | GKII Jajar Solo" });
                         />
                       </div>
                       <div class="col-md-6">
-                        <label class="form-label">Dibutuhkan tanggal</label
+                        <label class="form-label">Dibutuhkan tanggal <span class="text-secondary">(opsional)</span></label
                         ><input
                           v-model="revisi.tanggalDibutuhkan"
                           type="date"
@@ -359,7 +366,7 @@ useHead({ title: "Portal Jemaat | GKII Jajar Solo" });
                         />
                       </div>
                       <div class="col-12">
-                        <label class="form-label">Catatan tambahan</label
+                        <label class="form-label">Catatan tambahan <span class="text-secondary">(opsional)</span></label
                         ><textarea
                           v-model="revisi.catatanPemohon"
                           class="form-control"
