@@ -23,6 +23,7 @@ type Permohonan = {
   status: Status;
   catatanAdmin: string | null;
   nomorSurat: string | null;
+  diarsipkan: boolean;
   dokumenTersedia: boolean;
   createdAt: string;
   riwayat: Riwayat[];
@@ -54,15 +55,26 @@ const nomorSurat = reactive<Record<number, string>>({});
 const riwayatTerbuka = ref<number | null>(null);
 const kataKunci = ref("");
 const statusDipilih = ref<Status | "">("");
+const tampilanArsip = ref<"AKTIF" | "ARSIP">("AKTIF");
+const permohonanRiwayat = computed(
+  () =>
+    (permohonan.value ?? []).find(
+      (item) => item.idPermohonan === riwayatTerbuka.value,
+    ) ?? null,
+);
 const daftarTersaring = computed(() => {
   const pencarian = kataKunci.value.trim().toLocaleLowerCase("id-ID");
   return (permohonan.value ?? []).filter((item) => {
+    const cocokArsip =
+      tampilanArsip.value === "ARSIP" ? item.diarsipkan : !item.diarsipkan;
     const cocokStatus =
       !statusDipilih.value || item.status === statusDipilih.value;
     const teks = `${item.namaLengkap} ${item.tujuan}`.toLocaleLowerCase(
       "id-ID",
     );
-    return cocokStatus && (!pencarian || teks.includes(pencarian));
+    return (
+      cocokArsip && cocokStatus && (!pencarian || teks.includes(pencarian))
+    );
   });
 });
 function labelStatus(status: Status) {
@@ -163,6 +175,31 @@ async function simpanNomorSurat(item: Permohonan) {
     gagal.value =
       (caught as { data?: { message?: string } }).data?.message ??
       "Nomor surat belum dapat disimpan.";
+  } finally {
+    diproses.value = null;
+  }
+}
+async function arsipkan(item: Permohonan) {
+  if (
+    !window.confirm(
+      "Arsipkan permohonan ini? Data tetap dapat dilihat melalui filter Arsip.",
+    )
+  )
+    return;
+  diproses.value = item.idPermohonan;
+  pesan.value = "";
+  gagal.value = "";
+  try {
+    await apiFetch(`/admin/surat-permohonan/${item.idPermohonan}/arsipkan`, {
+      method: "PUT",
+      headers: authorization.value,
+    });
+    pesan.value = "Permohonan berhasil diarsipkan.";
+    await refresh();
+  } catch (caught: unknown) {
+    gagal.value =
+      (caught as { data?: { message?: string } }).data?.message ??
+      "Permohonan belum dapat diarsipkan.";
   } finally {
     diproses.value = null;
   }
@@ -268,6 +305,14 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
             <option value="DITOLAK">Ditolak</option>
             <option value="DIBATALKAN">Dibatalkan</option>
           </select>
+          <select
+            v-model="tampilanArsip"
+            class="form-select"
+            aria-label="Tampilan arsip"
+          >
+            <option value="AKTIF">Aktif</option>
+            <option value="ARSIP">Arsip</option>
+          </select>
           <span class="filter-count"
             >{{ daftarTersaring.length }} dari
             {{ permohonan.length }} pengajuan</span
@@ -307,26 +352,17 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                   <span class="status-badge">{{
                     labelStatus(item.status)
                   }}</span>
-                  <button
-                    v-if="item.riwayat.length"
-                    class="btn-riwayat"
-                    type="button"
-                    @click="
-                      riwayatTerbuka =
-                        riwayatTerbuka === item.idPermohonan
-                          ? null
-                          : item.idPermohonan
-                    "
-                  >
-                    {{
-                      riwayatTerbuka === item.idPermohonan
-                        ? "Tutup riwayat"
-                        : `Lihat riwayat (${item.riwayat.length})`
-                    }}
-                  </button>
                 </td>
                 <td>{{ item.catatanPemohon || "—" }}</td>
                 <td class="action-cell">
+                  <button
+                    v-if="item.riwayat.length"
+                    class="btn btn-sm btn-outline-secondary mb-2"
+                    type="button"
+                    @click="riwayatTerbuka = item.idPermohonan"
+                  >
+                    Riwayat ({{ item.riwayat.length }})
+                  </button>
                   <template
                     v-if="
                       item.status !== 'SELESAI' && item.status !== 'DIBATALKAN'
@@ -429,9 +465,26 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                       v-if="item.nomorSurat"
                       class="d-block mt-1 text-secondary"
                       >Tersimpan: {{ item.nomorSurat }}</small
-                    > </template
-                  ><span v-else class="text-secondary fw-semibold"
-                    >Permohonan dibatalkan</span
+                    ><button
+                      v-if="!item.diarsipkan"
+                      class="btn btn-sm btn-outline-secondary mt-2"
+                      :disabled="diproses === item.idPermohonan"
+                      @click="arsipkan(item)"
+                    >
+                      Arsipkan
+                    </button> </template
+                  ><template v-else
+                    ><span class="text-secondary fw-semibold">{{
+                      item.diarsipkan ? "Diarsipkan" : "Permohonan dibatalkan"
+                    }}</span
+                    ><button
+                      v-if="!item.diarsipkan"
+                      class="btn btn-sm btn-outline-secondary d-block mt-2"
+                      :disabled="diproses === item.idPermohonan"
+                      @click="arsipkan(item)"
+                    >
+                      Arsipkan
+                    </button></template
                   >
                 </td>
               </tr>

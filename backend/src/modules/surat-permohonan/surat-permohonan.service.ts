@@ -2,11 +2,11 @@ import { pool } from '../../database/pool.js';
 import type { PoolClient } from 'pg';
 
 export type StatusPermohonan = 'DIAJUKAN' | 'PERLU_PERBAIKAN' | 'DIPROSES' | 'SELESAI' | 'DITOLAK' | 'DIBATALKAN';
-type AksiRiwayat = 'DIAJUKAN' | 'DIPERBAIKI' | 'PERLU_PERBAIKAN' | 'DIPROSES' | 'DITOLAK' | 'SELESAI' | 'DIBATALKAN' | 'NOMOR_SURAT_DIUBAH' | 'MIGRASI';
+type AksiRiwayat = 'DIAJUKAN' | 'DIPERBAIKI' | 'PERLU_PERBAIKAN' | 'DIPROSES' | 'DITOLAK' | 'SELESAI' | 'DIBATALKAN' | 'NOMOR_SURAT_DIUBAH' | 'DIARSIPKAN' | 'MIGRASI';
 export type RiwayatPermohonan = { idRiwayat: number; aksi: AksiRiwayat; status: StatusPermohonan; catatan: string | null; pelaku: string | null; createdAt: Date };
-export type SuratPermohonan = { idPermohonan: number; idJemaat: number; namaLengkap: string; jenisSurat: 'KETERANGAN_JEMAAT'; tujuan: string; tanggalDibutuhkan: string | null; catatanPemohon: string | null; status: StatusPermohonan; catatanAdmin: string | null; nomorSurat: string | null; dokumenTersedia: boolean; createdAt: Date; riwayat: RiwayatPermohonan[] };
+export type SuratPermohonan = { idPermohonan: number; idJemaat: number; namaLengkap: string; jenisSurat: 'KETERANGAN_JEMAAT'; tujuan: string; tanggalDibutuhkan: string | null; catatanPemohon: string | null; status: StatusPermohonan; catatanAdmin: string | null; nomorSurat: string | null; diarsipkan: boolean; dokumenTersedia: boolean; createdAt: Date; riwayat: RiwayatPermohonan[] };
 
-const selectPermohonan = `SELECT s.id_permohonan AS "idPermohonan", s.id_jemaat AS "idJemaat", j.nama_lengkap AS "namaLengkap", s.jenis_surat AS "jenisSurat", s.tujuan, TO_CHAR(s.tanggal_dibutuhkan, 'YYYY-MM-DD') AS "tanggalDibutuhkan", s.catatan_pemohon AS "catatanPemohon", s.status, s.catatan_admin AS "catatanAdmin", s.nomor_surat AS "nomorSurat", s.dokumen_url IS NOT NULL AS "dokumenTersedia", s.created_at AS "createdAt" FROM surat_permohonan s JOIN jemaat j ON j.id_jemaat = s.id_jemaat`;
+const selectPermohonan = `SELECT s.id_permohonan AS "idPermohonan", s.id_jemaat AS "idJemaat", j.nama_lengkap AS "namaLengkap", s.jenis_surat AS "jenisSurat", s.tujuan, TO_CHAR(s.tanggal_dibutuhkan, 'YYYY-MM-DD') AS "tanggalDibutuhkan", s.catatan_pemohon AS "catatanPemohon", s.status, s.catatan_admin AS "catatanAdmin", s.nomor_surat AS "nomorSurat", s.diarsipkan_at IS NOT NULL AS diarsipkan, s.dokumen_url IS NOT NULL AS "dokumenTersedia", s.created_at AS "createdAt" FROM surat_permohonan s JOIN jemaat j ON j.id_jemaat = s.id_jemaat`;
 
 type SuratPermohonanTanpaRiwayat = Omit<SuratPermohonan, 'riwayat'>;
 
@@ -151,6 +151,22 @@ export async function batalkanPermohonan(idPermohonan: number, catatanAdmin: str
     );
     if (!result.rows[0]) return false;
     await catatRiwayat(client, idPermohonan, 'DIBATALKAN', 'DIBATALKAN', catatanAdmin, idAdmin);
+    return true;
+  });
+  return diperbarui ? ambilPermohonan(idPermohonan) : null;
+}
+
+export async function arsipkanPermohonan(idPermohonan: number, idAdmin: number): Promise<SuratPermohonan | null> {
+  const diperbarui = await dalamTransaksi(async (client) => {
+    const result = await client.query<{ status: StatusPermohonan }>(
+      `UPDATE surat_permohonan SET diarsipkan_at = CURRENT_TIMESTAMP, diarsipkan_oleh = $2, updated_at = CURRENT_TIMESTAMP
+       WHERE id_permohonan = $1 AND diarsipkan_at IS NULL AND status IN ('SELESAI', 'DITOLAK', 'DIBATALKAN')
+       RETURNING status`,
+      [idPermohonan, idAdmin]
+    );
+    const status = result.rows[0]?.status;
+    if (!status) return false;
+    await catatRiwayat(client, idPermohonan, 'DIARSIPKAN', status, 'Permohonan diarsipkan.', idAdmin);
     return true;
   });
   return diperbarui ? ambilPermohonan(idPermohonan) : null;
