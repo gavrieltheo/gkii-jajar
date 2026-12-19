@@ -53,6 +53,7 @@ const gagal = ref("");
 const filePdf = reactive<Record<number, File | null>>({});
 const nomorSurat = reactive<Record<number, string>>({});
 const riwayatTerbuka = ref<number | null>(null);
+const nomorSuratSedangDiubah = ref<number | null>(null);
 const kataKunci = ref("");
 const statusDipilih = ref<Status | "">("");
 const tampilanArsip = ref<"AKTIF" | "ARSIP">("AKTIF");
@@ -98,6 +99,7 @@ function labelAksi(aksi: string) {
       SELESAI: "Surat selesai",
       DIBATALKAN: "Permohonan dibatalkan",
       NOMOR_SURAT_DIUBAH: "Nomor surat diperbarui",
+      DIARSIPKAN: "Permohonan diarsipkan",
       MIGRASI: "Riwayat mulai dicatat",
     }[aksi] ?? aksi
   );
@@ -170,6 +172,7 @@ async function simpanNomorSurat(item: Permohonan) {
       body: { nomorSurat: nomor },
     });
     pesan.value = "Nomor surat berhasil disimpan.";
+    nomorSuratSedangDiubah.value = null;
     await refresh();
   } catch (caught: unknown) {
     gagal.value =
@@ -178,6 +181,14 @@ async function simpanNomorSurat(item: Permohonan) {
   } finally {
     diproses.value = null;
   }
+}
+function mulaiUbahNomorSurat(item: Permohonan) {
+  nomorSurat[item.idPermohonan] = item.nomorSurat ?? "";
+  nomorSuratSedangDiubah.value = item.idPermohonan;
+}
+function batalUbahNomorSurat(idPermohonan: number) {
+  nomorSurat[idPermohonan] = "";
+  nomorSuratSedangDiubah.value = null;
 }
 async function arsipkan(item: Permohonan) {
   if (
@@ -325,12 +336,14 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
               <th>Tujuan</th>
               <th>Status</th>
               <th>Catatan pemohon</th>
+              <th>Nomor surat</th>
               <th>Tindak lanjut</th>
+              <th>Arsip</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="!daftarTersaring.length">
-              <td colspan="5" class="empty-filter">
+              <td colspan="7" class="empty-filter">
                 Tidak ada pengajuan yang sesuai filter.
               </td>
             </tr>
@@ -344,9 +357,6 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                     class="d-block text-secondary"
                     >Dibutuhkan: {{ item.tanggalDibutuhkan }}</small
                   >
-                  <small v-if="item.nomorSurat" class="d-block text-secondary"
-                    >Nomor: {{ item.nomorSurat }}</small
-                  >
                 </td>
                 <td>
                   <span class="status-badge">{{
@@ -354,19 +364,30 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                   }}</span>
                 </td>
                 <td>{{ item.catatanPemohon || "—" }}</td>
+                <td class="nomor-surat-cell">
+                  <template v-if="item.status === 'DIPROSES'">
+                    <label class="visually-hidden" :for="`nomor-surat-${item.idPermohonan}`">Nomor surat</label>
+                    <input :id="`nomor-surat-${item.idPermohonan}`" v-model="nomorSurat[item.idPermohonan]" class="form-control form-control-sm" maxlength="100" placeholder="Contoh: 012/GKII-JJR/XII/2026" />
+                  </template>
+                  <template v-else-if="item.status === 'SELESAI'">
+                    <div v-if="nomorSuratSedangDiubah === item.idPermohonan" class="nomor-surat-editor">
+                      <label class="visually-hidden" :for="`ubah-nomor-surat-${item.idPermohonan}`">Nomor surat</label>
+                      <input :id="`ubah-nomor-surat-${item.idPermohonan}`" v-model="nomorSurat[item.idPermohonan]" class="form-control form-control-sm" maxlength="100" placeholder="Contoh: 012/GKII-JJR/XII/2026" />
+                      <div class="d-flex gap-1 mt-1">
+                        <button class="btn btn-sm btn-outline-gkii" :disabled="diproses === item.idPermohonan" @click="simpanNomorSurat(item)">Simpan</button>
+                        <button class="btn btn-sm btn-link text-secondary" type="button" @click="batalUbahNomorSurat(item.idPermohonan)">Batal</button>
+                      </div>
+                    </div>
+                    <div v-else class="nomor-surat-value">
+                      <span>{{ item.nomorSurat || 'Belum diisi' }}</span>
+                      <button class="btn btn-sm btn-link nomor-surat-trigger" type="button" @click="mulaiUbahNomorSurat(item)">{{ item.nomorSurat ? 'Ubah' : '+ Tambah nomor' }}</button>
+                    </div>
+                  </template>
+                  <span v-else class="text-secondary">—</span>
+                </td>
                 <td class="action-cell">
-                  <button
-                    v-if="item.riwayat.length"
-                    class="btn btn-sm btn-outline-secondary mb-2"
-                    type="button"
-                    @click="riwayatTerbuka = item.idPermohonan"
-                  >
-                    Riwayat ({{ item.riwayat.length }})
-                  </button>
                   <template
-                    v-if="
-                      item.status !== 'SELESAI' && item.status !== 'DIBATALKAN'
-                    "
+                    v-if="['DIAJUKAN', 'PERLU_PERBAIKAN', 'DIPROSES'].includes(item.status)"
                     ><label
                       class="visually-hidden"
                       :for="`catatan-${item.idPermohonan}`"
@@ -407,18 +428,6 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                       </button>
                     </div>
                     <div v-if="item.status === 'DIPROSES'" class="mt-3">
-                      <label
-                        class="form-label small"
-                        :for="`nomor-surat-${item.idPermohonan}`"
-                        >Nomor surat</label
-                      >
-                      <input
-                        :id="`nomor-surat-${item.idPermohonan}`"
-                        v-model="nomorSurat[item.idPermohonan]"
-                        class="form-control form-control-sm mb-2"
-                        maxlength="100"
-                        placeholder="Contoh: 012/GKII-JJR/XII/2026"
-                      />
                       <label class="form-label small"
                         >PDF surat final (maks. 10 MB)</label
                       ><input
@@ -435,68 +444,31 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                       </button>
                     </div></template
                   ><template v-else-if="item.status === 'SELESAI'">
-                    <span class="text-success fw-semibold"
-                      >PDF siap diunduh jemaat</span
-                    >
-                    <label
-                      class="form-label small d-block mt-2"
-                      :for="`nomor-surat-selesai-${item.idPermohonan}`"
-                      >Nomor surat</label
-                    >
-                    <div class="d-flex gap-2">
-                      <input
-                        :id="`nomor-surat-selesai-${item.idPermohonan}`"
-                        v-model="nomorSurat[item.idPermohonan]"
-                        class="form-control form-control-sm"
-                        maxlength="100"
-                        :placeholder="
-                          item.nomorSurat || 'Contoh: 012/GKII-JJR/XII/2026'
-                        "
-                      />
-                      <button
-                        class="btn btn-sm btn-outline-gkii text-nowrap"
-                        :disabled="diproses === item.idPermohonan"
-                        @click="simpanNomorSurat(item)"
-                      >
-                        Simpan
-                      </button>
+                    <div class="document-action">
+                      <span class="text-success fw-semibold">PDF siap diunduh jemaat</span>
+                      <button v-if="item.riwayat.length" class="btn btn-sm btn-link btn-detail" type="button" :aria-label="`Lihat riwayat ${item.tujuan}`" @click="riwayatTerbuka = item.idPermohonan">⌄</button>
                     </div>
-                    <small
-                      v-if="item.nomorSurat"
-                      class="d-block mt-1 text-secondary"
-                      >Tersimpan: {{ item.nomorSurat }}</small
-                    ><button
-                      v-if="!item.diarsipkan"
-                      class="btn btn-sm btn-outline-secondary mt-2"
-                      :disabled="diproses === item.idPermohonan"
-                      @click="arsipkan(item)"
-                    >
-                      Arsipkan
-                    </button> </template
-                  ><template v-else
-                    ><span class="text-secondary fw-semibold">{{
-                      item.diarsipkan ? "Diarsipkan" : "Permohonan dibatalkan"
-                    }}</span
-                    ><button
-                      v-if="!item.diarsipkan"
-                      class="btn btn-sm btn-outline-secondary d-block mt-2"
-                      :disabled="diproses === item.idPermohonan"
-                      @click="arsipkan(item)"
-                    >
-                      Arsipkan
-                    </button></template
-                  >
+                  </template><template v-else>
+                    <button v-if="item.riwayat.length" class="btn btn-sm btn-link detail-link" type="button" @click="riwayatTerbuka = item.idPermohonan">Lihat riwayat</button>
+                    <span v-else class="text-secondary">Tidak ada tindakan</span>
+                  </template>
+                </td>
+                <td class="archive-cell">
+                  <span v-if="item.diarsipkan" class="text-secondary">Diarsipkan</span>
+                  <button v-else-if="['SELESAI', 'DITOLAK', 'DIBATALKAN'].includes(item.status)" class="btn btn-sm btn-outline-secondary" :disabled="diproses === item.idPermohonan" @click="arsipkan(item)">Arsipkan</button>
+                  <span v-else class="text-secondary">—</span>
                 </td>
               </tr>
               <tr
                 v-if="riwayatTerbuka === item.idPermohonan"
-                class="riwayat-row"
               >
-                <td colspan="5">
+                <td colspan="7" class="p-0 border-0">
                   <section
-                    class="riwayat-panel"
+                    class="riwayat-overlay"
                     aria-label="Riwayat pengajuan surat"
+                    @click.self="riwayatTerbuka = null"
                   >
+                    <div class="riwayat-dialog" aria-modal="true" role="dialog">
                     <div class="riwayat-heading">
                       <div>
                         <p class="riwayat-label">RIWAYAT PENGAJUAN</p>
@@ -533,6 +505,7 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                         </div>
                       </li>
                     </ol>
+                    </div>
                   </section>
                 </td>
               </tr>
@@ -571,7 +544,7 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
   align-items: center;
   display: grid;
   gap: 0.75rem;
-  grid-template-columns: minmax(15rem, 1fr) minmax(11rem, 13rem) auto;
+  grid-template-columns: minmax(15rem, 1fr) minmax(11rem, 13rem) minmax(7rem, 9rem) auto;
   padding: 1rem;
 }
 .filter-count {
@@ -590,6 +563,9 @@ th {
   font-size: 0.75rem;
   text-transform: uppercase;
 }
+.table {
+  min-width: 74rem;
+}
 .status-badge {
   background: var(--gkii-green-100);
   border-radius: 999px;
@@ -599,29 +575,56 @@ th {
   padding: 0.35rem 0.65rem;
 }
 .action-cell {
-  min-width: 19rem;
+  min-width: 16rem;
 }
-.btn-riwayat {
-  background: transparent;
-  border: 0;
-  color: var(--gkii-green-900);
-  display: block;
-  font-size: 0.8rem;
-  margin-top: 0.6rem;
+.nomor-surat-cell {
+  min-width: 13rem;
+}
+.nomor-surat-value {
+  display: grid;
+  gap: 0.2rem;
+}
+.nomor-surat-trigger,
+.detail-link {
+  justify-self: start;
   padding: 0;
   text-decoration: underline;
   text-underline-offset: 0.2rem;
 }
-.riwayat-row td {
-  background: var(--gkii-cream);
-  border-top: 0;
-  padding: 0 1rem 1rem;
+.document-action {
+  align-items: center;
+  display: flex;
+  gap: 0.25rem;
 }
-.riwayat-panel {
+.btn-detail {
+  color: var(--gkii-green-900);
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0 0.15rem;
+}
+.archive-cell {
+  min-width: 7rem;
+}
+.riwayat-overlay {
+  align-items: center;
+  background: rgb(8 31 24 / 45%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 1rem;
+  position: fixed;
+  z-index: 1100;
+}
+.riwayat-dialog {
   background: var(--gkii-surface);
   border: 1px solid var(--gkii-border);
   border-left: 4px solid var(--gkii-gold-500);
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 22%);
+  max-height: min(38rem, calc(100vh - 2rem));
+  max-width: 42rem;
+  overflow: auto;
   padding: 1.25rem;
+  width: 100%;
 }
 .riwayat-heading {
   align-items: flex-start;
