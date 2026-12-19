@@ -97,3 +97,24 @@ app.get('/api/health', async (_request, response) => {
     });
   }
 });
+
+// Pastikan kesalahan parser, unggahan berkas, dan kesalahan tak terduga
+// selalu kembali sebagai JSON yang bisa ditampilkan UI secara jelas.
+app.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
+  console.error('API request error:', error);
+
+  if (response.headersSent) return;
+
+  const bodyError = error as { type?: string; status?: number; statusCode?: number };
+  if (bodyError.type === 'entity.too.large' || bodyError.status === 413 || bodyError.statusCode === 413) {
+    response.status(413).json({ message: 'Berkas melebihi ukuran maksimum 10 MB.' });
+    return;
+  }
+
+  if (bodyError.type === 'entity.parse.failed') {
+    response.status(400).json({ message: 'Data yang dikirim tidak dapat dibaca. Silakan periksa kembali lalu coba lagi.' });
+    return;
+  }
+
+  response.status(500).json({ message: 'Server belum dapat memproses permintaan ini. Silakan coba lagi beberapa saat lagi.' });
+});
