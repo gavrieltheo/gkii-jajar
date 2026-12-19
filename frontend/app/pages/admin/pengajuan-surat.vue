@@ -17,6 +17,7 @@ type Permohonan = {
   catatanPemohon: string | null;
   status: Status;
   catatanAdmin: string | null;
+  nomorSurat: string | null;
   dokumenTersedia: boolean;
   createdAt: string;
   riwayat: Riwayat[];
@@ -44,6 +45,7 @@ const diproses = ref<number | null>(null);
 const pesan = ref("");
 const gagal = ref("");
 const filePdf = reactive<Record<number, File | null>>({});
+const nomorSurat = reactive<Record<number, string>>({});
 const riwayatTerbuka = ref<number | null>(null);
 const kataKunci = ref("");
 const statusDipilih = ref<Status | "">("");
@@ -111,6 +113,11 @@ function pilihPdf(idPermohonan: number, event: Event) {
 }
 async function unggahDanSelesaikan(item: Permohonan) {
   const file = filePdf[item.idPermohonan];
+  const nomor = nomorSurat[item.idPermohonan]?.trim();
+  if (!nomor) {
+    gagal.value = "Nomor surat wajib diisi sebelum mengunggah PDF final.";
+    return;
+  }
   if (!file) {
     gagal.value = "Pilih berkas PDF terlebih dahulu.";
     return;
@@ -125,11 +132,16 @@ async function unggahDanSelesaikan(item: Permohonan) {
   try {
     await apiFetch(`/admin/surat-permohonan/${item.idPermohonan}/dokumen`, {
       method: "PUT",
-      headers: { ...authorization.value, "Content-Type": "application/pdf" },
+      headers: {
+        ...authorization.value,
+        "Content-Type": "application/pdf",
+        "X-Nomor-Surat": nomor,
+      },
       body: file,
     });
     pesan.value = "PDF berhasil diunggah dan permohonan dinyatakan selesai.";
     filePdf[item.idPermohonan] = null;
+    nomorSurat[item.idPermohonan] = "";
     await refresh();
   } catch (caught: unknown) {
     gagal.value =
@@ -227,6 +239,9 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                     class="d-block text-secondary"
                     >Dibutuhkan: {{ item.tanggalDibutuhkan }}</small
                   >
+                  <small v-if="item.nomorSurat" class="d-block text-secondary"
+                    >Nomor: {{ item.nomorSurat }}</small
+                  >
                 </td>
                 <td>
                   <span class="status-badge">{{
@@ -286,6 +301,18 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                       </button>
                     </div>
                     <div v-if="item.status === 'DIPROSES'" class="mt-3">
+                      <label
+                        class="form-label small"
+                        :for="`nomor-surat-${item.idPermohonan}`"
+                        >Nomor surat</label
+                      >
+                      <input
+                        :id="`nomor-surat-${item.idPermohonan}`"
+                        v-model="nomorSurat[item.idPermohonan]"
+                        class="form-control form-control-sm mb-2"
+                        maxlength="100"
+                        placeholder="Contoh: 012/GKII-JJR/XII/2026"
+                      />
                       <label class="form-label small"
                         >PDF surat final (maks. 10 MB)</label
                       ><input
@@ -302,7 +329,11 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                       </button>
                     </div></template
                   ><span v-else class="text-success fw-semibold"
-                    >PDF siap diunduh jemaat</span
+                    >PDF siap diunduh jemaat<span
+                      v-if="item.nomorSurat"
+                      class="d-block small fw-normal text-secondary"
+                      >{{ item.nomorSurat }}</span
+                    ></span
                   >
                 </td>
               </tr>

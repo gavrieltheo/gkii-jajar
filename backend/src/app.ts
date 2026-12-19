@@ -43,7 +43,7 @@ app.use(
       callback(new Error('Origin tidak diizinkan oleh konfigurasi CORS.'));
     },
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Authorization']
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Nomor-Surat']
   })
 );
 

@@ -4,9 +4,9 @@ import type { PoolClient } from 'pg';
 export type StatusPermohonan = 'DIAJUKAN' | 'PERLU_PERBAIKAN' | 'DIPROSES' | 'SELESAI' | 'DITOLAK';
 type AksiRiwayat = 'DIAJUKAN' | 'DIPERBAIKI' | 'PERLU_PERBAIKAN' | 'DIPROSES' | 'DITOLAK' | 'SELESAI' | 'MIGRASI';
 export type RiwayatPermohonan = { idRiwayat: number; aksi: AksiRiwayat; status: StatusPermohonan; catatan: string | null; pelaku: string | null; createdAt: Date };
-export type SuratPermohonan = { idPermohonan: number; idJemaat: number; namaLengkap: string; jenisSurat: 'KETERANGAN_JEMAAT'; tujuan: string; tanggalDibutuhkan: string | null; catatanPemohon: string | null; status: StatusPermohonan; catatanAdmin: string | null; dokumenTersedia: boolean; createdAt: Date; riwayat: RiwayatPermohonan[] };
+export type SuratPermohonan = { idPermohonan: number; idJemaat: number; namaLengkap: string; jenisSurat: 'KETERANGAN_JEMAAT'; tujuan: string; tanggalDibutuhkan: string | null; catatanPemohon: string | null; status: StatusPermohonan; catatanAdmin: string | null; nomorSurat: string | null; dokumenTersedia: boolean; createdAt: Date; riwayat: RiwayatPermohonan[] };
 
-const selectPermohonan = `SELECT s.id_permohonan AS "idPermohonan", s.id_jemaat AS "idJemaat", j.nama_lengkap AS "namaLengkap", s.jenis_surat AS "jenisSurat", s.tujuan, TO_CHAR(s.tanggal_dibutuhkan, 'YYYY-MM-DD') AS "tanggalDibutuhkan", s.catatan_pemohon AS "catatanPemohon", s.status, s.catatan_admin AS "catatanAdmin", s.dokumen_url IS NOT NULL AS "dokumenTersedia", s.created_at AS "createdAt" FROM surat_permohonan s JOIN jemaat j ON j.id_jemaat = s.id_jemaat`;
+const selectPermohonan = `SELECT s.id_permohonan AS "idPermohonan", s.id_jemaat AS "idJemaat", j.nama_lengkap AS "namaLengkap", s.jenis_surat AS "jenisSurat", s.tujuan, TO_CHAR(s.tanggal_dibutuhkan, 'YYYY-MM-DD') AS "tanggalDibutuhkan", s.catatan_pemohon AS "catatanPemohon", s.status, s.catatan_admin AS "catatanAdmin", s.nomor_surat AS "nomorSurat", s.dokumen_url IS NOT NULL AS "dokumenTersedia", s.created_at AS "createdAt" FROM surat_permohonan s JOIN jemaat j ON j.id_jemaat = s.id_jemaat`;
 
 type SuratPermohonanTanpaRiwayat = Omit<SuratPermohonan, 'riwayat'>;
 
@@ -111,17 +111,17 @@ export async function tindakLanjutiPermohonan(idPermohonan: number, status: Extr
   return ambilPermohonan(idPermohonan);
 }
 
-export async function selesaikanPermohonanDenganDokumen(idPermohonan: number, dokumenPath: string, idAdmin: number): Promise<SuratPermohonan | null> {
+export async function selesaikanPermohonanDenganDokumen(idPermohonan: number, dokumenPath: string, nomorSurat: string, idAdmin: number): Promise<SuratPermohonan | null> {
   const diperbarui = await dalamTransaksi(async (client) => {
     const result = await client.query<{ idPermohonan: number }>(
       `UPDATE surat_permohonan
-       SET status = 'SELESAI', dokumen_url = $2, diproses_oleh = $3, diproses_pada = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+       SET status = 'SELESAI', dokumen_url = $2, nomor_surat = $3, diproses_oleh = $4, diproses_pada = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
        WHERE id_permohonan = $1 AND status = 'DIPROSES'
        RETURNING id_permohonan AS "idPermohonan"`,
-      [idPermohonan, dokumenPath, idAdmin]
+      [idPermohonan, dokumenPath, nomorSurat, idAdmin]
     );
     if (!result.rows[0]) return false;
-    await catatRiwayat(client, idPermohonan, 'SELESAI', 'SELESAI', 'Surat final PDF telah diunggah.', idAdmin);
+    await catatRiwayat(client, idPermohonan, 'SELESAI', 'SELESAI', `Surat final PDF telah diunggah dengan nomor surat ${nomorSurat}.`, idAdmin);
     return true;
   });
   if (!diperbarui) return null;

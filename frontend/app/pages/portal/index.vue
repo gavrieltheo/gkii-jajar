@@ -16,6 +16,7 @@ type Permohonan = {
   catatanPemohon: string | null;
   status: Status;
   catatanAdmin: string | null;
+  nomorSurat: string | null;
   dokumenTersedia: boolean;
   createdAt: string;
   riwayat: Riwayat[];
@@ -235,6 +236,9 @@ useHead({ title: "Portal Jemaat | GKII Jajar Solo" });
                       v-if="item.tanggalDibutuhkan"
                       class="d-block text-secondary"
                       >Dibutuhkan: {{ item.tanggalDibutuhkan }}</small
+                    >
+                    <small v-if="item.nomorSurat" class="d-block text-secondary"
+                      >Nomor surat: {{ item.nomorSurat }}</small
                     >
                   </td>
                   <td>
