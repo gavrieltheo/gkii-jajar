@@ -2,7 +2,13 @@
 type Status =
   "DIAJUKAN" | "PERLU_PERBAIKAN" | "DIPROSES" | "SELESAI" | "DITOLAK";
 type Tindakan = Extract<Status, "PERLU_PERBAIKAN" | "DIPROSES" | "DITOLAK">;
-type Riwayat = { idRiwayat: number; aksi: string; catatan: string | null; pelaku: string | null; createdAt: string };
+type Riwayat = {
+  idRiwayat: number;
+  aksi: string;
+  catatan: string | null;
+  pelaku: string | null;
+  createdAt: string;
+};
 type Permohonan = {
   idPermohonan: number;
   namaLengkap: string;
@@ -38,6 +44,7 @@ const diproses = ref<number | null>(null);
 const pesan = ref("");
 const gagal = ref("");
 const filePdf = reactive<Record<number, File | null>>({});
+const riwayatTerbuka = ref<number | null>(null);
 function labelStatus(status: Status) {
   return {
     DIAJUKAN: "Diajukan",
@@ -48,10 +55,23 @@ function labelStatus(status: Status) {
   }[status];
 }
 function labelAksi(aksi: string) {
-  return { DIAJUKAN: "Permohonan diajukan", DIPERBAIKI: "Perbaikan dikirim ulang", PERLU_PERBAIKAN: "Admin meminta perbaikan", DIPROSES: "Permohonan diproses", DITOLAK: "Permohonan ditolak", SELESAI: "Surat selesai", MIGRASI: "Riwayat mulai dicatat" }[aksi] ?? aksi;
+  return (
+    {
+      DIAJUKAN: "Permohonan diajukan",
+      DIPERBAIKI: "Perbaikan dikirim ulang",
+      PERLU_PERBAIKAN: "Admin meminta perbaikan",
+      DIPROSES: "Permohonan diproses",
+      DITOLAK: "Permohonan ditolak",
+      SELESAI: "Surat selesai",
+      MIGRASI: "Riwayat mulai dicatat",
+    }[aksi] ?? aksi
+  );
 }
 function formatWaktu(value: string) {
-  return new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  return new Intl.DateTimeFormat("id-ID", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
 }
 async function tindakLanjuti(item: Permohonan, status: Tindakan) {
   diproses.value = item.idPermohonan;
@@ -149,84 +169,144 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
             </tr>
           </thead>
           <tbody>
-            <tr v-for="item in permohonan" :key="item.idPermohonan">
-              <td class="fw-semibold">{{ item.namaLengkap }}</td>
-              <td>
-                {{ item.tujuan
-                }}<small
-                  v-if="item.tanggalDibutuhkan"
-                  class="d-block text-secondary"
-                  >Dibutuhkan: {{ item.tanggalDibutuhkan }}</small
-                >
-              </td>
-              <td>
-                <span class="status-badge">{{ labelStatus(item.status) }}</span>
-                <details v-if="item.riwayat.length" class="mt-2">
-                  <summary>Riwayat</summary>
-                  <ol class="riwayat-list">
-                    <li v-for="entry in item.riwayat" :key="entry.idRiwayat">
-                      <strong>{{ labelAksi(entry.aksi) }}</strong><span v-if="entry.catatan"> — {{ entry.catatan }}</span>
-                      <small>{{ formatWaktu(entry.createdAt) }}<template v-if="entry.pelaku"> · {{ entry.pelaku }}</template></small>
-                    </li>
-                  </ol>
-                </details>
-              </td>
-              <td>{{ item.catatanPemohon || "—" }}</td>
-              <td class="action-cell">
-                <template v-if="item.status !== 'SELESAI'"
-                  ><label
-                    class="visually-hidden"
-                    :for="`catatan-${item.idPermohonan}`"
-                    >Catatan admin</label
-                  ><textarea
-                    :id="`catatan-${item.idPermohonan}`"
-                    v-model="item.catatanAdmin"
-                    class="form-control form-control-sm mb-2"
-                    rows="2"
-                    placeholder="Catatan untuk jemaat (wajib bila perlu perbaikan/ditolak)"
-                  ></textarea>
-                  <div class="d-flex flex-wrap gap-1">
-                    <button
-                      class="btn btn-sm btn-outline-warning"
-                      :disabled="diproses === item.idPermohonan"
-                      @click="tindakLanjuti(item, 'PERLU_PERBAIKAN')"
-                    >
-                      Minta perbaikan</button
-                    ><button
-                      class="btn btn-sm btn-outline-gkii"
-                      :disabled="diproses === item.idPermohonan"
-                      @click="tindakLanjuti(item, 'DIPROSES')"
-                    >
-                      Proses</button
-                    ><button
-                      class="btn btn-sm btn-outline-danger"
-                      :disabled="diproses === item.idPermohonan"
-                      @click="tindakLanjuti(item, 'DITOLAK')"
-                    >
-                      Tolak
-                    </button>
-                  </div>
-                  <div v-if="item.status === 'DIPROSES'" class="mt-3">
-                    <label class="form-label small"
-                      >PDF surat final (maks. 10 MB)</label
-                    ><input
+            <template v-for="item in permohonan" :key="item.idPermohonan">
+              <tr>
+                <td class="fw-semibold">{{ item.namaLengkap }}</td>
+                <td>
+                  {{ item.tujuan
+                  }}<small
+                    v-if="item.tanggalDibutuhkan"
+                    class="d-block text-secondary"
+                    >Dibutuhkan: {{ item.tanggalDibutuhkan }}</small
+                  >
+                </td>
+                <td>
+                  <span class="status-badge">{{
+                    labelStatus(item.status)
+                  }}</span>
+                  <button
+                    v-if="item.riwayat.length"
+                    class="btn-riwayat"
+                    type="button"
+                    @click="
+                      riwayatTerbuka =
+                        riwayatTerbuka === item.idPermohonan
+                          ? null
+                          : item.idPermohonan
+                    "
+                  >
+                    {{
+                      riwayatTerbuka === item.idPermohonan
+                        ? "Tutup riwayat"
+                        : `Lihat riwayat (${item.riwayat.length})`
+                    }}
+                  </button>
+                </td>
+                <td>{{ item.catatanPemohon || "—" }}</td>
+                <td class="action-cell">
+                  <template v-if="item.status !== 'SELESAI'"
+                    ><label
+                      class="visually-hidden"
+                      :for="`catatan-${item.idPermohonan}`"
+                      >Catatan admin</label
+                    ><textarea
+                      :id="`catatan-${item.idPermohonan}`"
+                      v-model="item.catatanAdmin"
                       class="form-control form-control-sm mb-2"
-                      type="file"
-                      accept="application/pdf"
-                      @change="pilihPdf(item.idPermohonan, $event)"
-                    /><button
-                      class="btn btn-sm btn-gkii-primary"
-                      :disabled="diproses === item.idPermohonan"
-                      @click="unggahDanSelesaikan(item)"
-                    >
-                      Unggah PDF &amp; selesaikan
-                    </button>
-                  </div></template
-                ><span v-else class="text-success fw-semibold"
-                  >PDF siap diunduh jemaat</span
-                >
-              </td>
-            </tr>
+                      rows="2"
+                      placeholder="Catatan untuk jemaat (wajib bila perlu perbaikan/ditolak)"
+                    ></textarea>
+                    <div class="d-flex flex-wrap gap-1">
+                      <button
+                        class="btn btn-sm btn-outline-warning"
+                        :disabled="diproses === item.idPermohonan"
+                        @click="tindakLanjuti(item, 'PERLU_PERBAIKAN')"
+                      >
+                        Minta perbaikan</button
+                      ><button
+                        class="btn btn-sm btn-outline-gkii"
+                        :disabled="diproses === item.idPermohonan"
+                        @click="tindakLanjuti(item, 'DIPROSES')"
+                      >
+                        Proses</button
+                      ><button
+                        class="btn btn-sm btn-outline-danger"
+                        :disabled="diproses === item.idPermohonan"
+                        @click="tindakLanjuti(item, 'DITOLAK')"
+                      >
+                        Tolak
+                      </button>
+                    </div>
+                    <div v-if="item.status === 'DIPROSES'" class="mt-3">
+                      <label class="form-label small"
+                        >PDF surat final (maks. 10 MB)</label
+                      ><input
+                        class="form-control form-control-sm mb-2"
+                        type="file"
+                        accept="application/pdf"
+                        @change="pilihPdf(item.idPermohonan, $event)"
+                      /><button
+                        class="btn btn-sm btn-gkii-primary"
+                        :disabled="diproses === item.idPermohonan"
+                        @click="unggahDanSelesaikan(item)"
+                      >
+                        Unggah PDF &amp; selesaikan
+                      </button>
+                    </div></template
+                  ><span v-else class="text-success fw-semibold"
+                    >PDF siap diunduh jemaat</span
+                  >
+                </td>
+              </tr>
+              <tr
+                v-if="riwayatTerbuka === item.idPermohonan"
+                class="riwayat-row"
+              >
+                <td colspan="5">
+                  <section
+                    class="riwayat-panel"
+                    aria-label="Riwayat pengajuan surat"
+                  >
+                    <div class="riwayat-heading">
+                      <div>
+                        <p class="riwayat-label">RIWAYAT PENGAJUAN</p>
+                        <h2>Perjalanan permohonan</h2>
+                      </div>
+                      <button
+                        class="btn btn-sm btn-outline-secondary"
+                        type="button"
+                        @click="riwayatTerbuka = null"
+                      >
+                        Tutup
+                      </button>
+                    </div>
+                    <ol class="timeline">
+                      <li
+                        v-for="entry in item.riwayat"
+                        :key="entry.idRiwayat"
+                        class="timeline-item"
+                      >
+                        <span class="timeline-dot"></span>
+                        <div>
+                          <p class="timeline-title">
+                            {{ labelAksi(entry.aksi) }}
+                          </p>
+                          <p v-if="entry.catatan" class="timeline-note">
+                            {{ entry.catatan }}
+                          </p>
+                          <p class="timeline-meta">
+                            {{ formatWaktu(entry.createdAt)
+                            }}<template v-if="entry.pelaku">
+                              · oleh {{ entry.pelaku }}</template
+                            >
+                          </p>
+                        </div>
+                      </li>
+                    </ol>
+                  </section>
+                </td>
+              </tr>
+            </template>
           </tbody>
         </table>
       </div>
@@ -274,14 +354,93 @@ th {
 .action-cell {
   min-width: 19rem;
 }
-.riwayat-list {
-  font-size: 0.8rem;
-  margin: 0.5rem 0 0;
-  padding-left: 1rem;
-}
-.riwayat-list small {
-  color: var(--bs-secondary-color);
+.btn-riwayat {
+  background: transparent;
+  border: 0;
+  color: var(--gkii-green-900);
   display: block;
+  font-size: 0.8rem;
+  margin-top: 0.6rem;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+}
+.riwayat-row td {
+  background: var(--gkii-cream);
+  border-top: 0;
+  padding: 0 1rem 1rem;
+}
+.riwayat-panel {
+  background: var(--gkii-surface);
+  border: 1px solid var(--gkii-border);
+  border-left: 4px solid var(--gkii-gold-500);
+  padding: 1.25rem;
+}
+.riwayat-heading {
+  align-items: flex-start;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+.riwayat-heading h2 {
+  color: var(--gkii-green-900);
+  font-size: 1rem;
+  margin: 0;
+}
+.riwayat-label {
+  color: var(--gkii-gold-500);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  margin: 0 0 0.3rem;
+}
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.timeline-item {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 0.8rem 1fr;
+  padding-bottom: 1.1rem;
+  position: relative;
+}
+.timeline-item:not(:last-child)::before {
+  background: var(--gkii-border);
+  content: "";
+  height: calc(100% - 0.2rem);
+  left: 0.34rem;
+  position: absolute;
+  top: 0.65rem;
+  width: 1px;
+}
+.timeline-dot {
+  background: var(--gkii-gold-500);
+  border: 3px solid var(--gkii-surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--gkii-gold-500);
+  height: 0.72rem;
+  margin-top: 0.2rem;
+  width: 0.72rem;
+}
+.timeline-title,
+.timeline-note,
+.timeline-meta {
+  margin: 0;
+}
+.timeline-title {
+  color: var(--gkii-green-900);
+  font-weight: 700;
+}
+.timeline-note {
+  margin-top: 0.2rem;
+}
+.timeline-meta {
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+  margin-top: 0.2rem;
 }
 @media (max-width: 575.98px) {
   .page-heading {
