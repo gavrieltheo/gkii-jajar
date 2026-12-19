@@ -83,6 +83,8 @@ const {
     jadwalTerdekat: jadwalResponse.data.slice(0, 5),
     ringkasanKeuangan: laporanResponse.data.ringkasan
   }
+}, {
+  server: false
 })
 
 function formatRupiah(nominal: string) {

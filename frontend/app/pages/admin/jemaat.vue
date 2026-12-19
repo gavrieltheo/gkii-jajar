@@ -26,7 +26,7 @@ const ringkasanError = ref<HTMLElement | null>(null)
 const { data: dataAwal, pending, error, refresh } = await useAsyncData('admin-jemaat', async () => {
   const [jemaatResponse, keluargaResponse] = await Promise.all([apiFetch<Jemaat[]>('/jemaat', { headers: authorization.value }), apiFetch<Keluarga[]>('/keluarga', { headers: authorization.value })])
   return { daftarJemaat: jemaatResponse.data, daftarKeluarga: keluargaResponse.data }
-})
+}, { server: false })
 const daftarJemaat = computed(() => dataAwal.value?.daftarJemaat ?? [])
 const daftarKeluarga = computed(() => dataAwal.value?.daftarKeluarga ?? [])
 const keluargaCocokNoKk = computed(() => { const nomorKk = nomorKkPencarian.value.replace(/\D/g, ''); return nomorKk.length === 16 ? daftarKeluarga.value.find((keluarga) => keluarga.nomorKk === nomorKk) ?? null : null })

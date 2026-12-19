@@ -20,7 +20,7 @@ const ringkasanError = ref<HTMLElement | null>(null)
 const { data: daftarKeluarga, pending, error, refresh } = await useAsyncData('admin-keluarga', async () => {
   const response = await apiFetch<Keluarga[]>('/keluarga', { headers: authorization.value })
   return response.data
-})
+}, { server: false })
 const modeEdit = computed(() => idKeluargaDiedit.value !== null)
 function bersihkanKesalahan() { for (const field of Object.keys(kesalahanForm) as NamaField[]) kesalahanForm[field] = '' }
 function validasiField(field: NamaField) {

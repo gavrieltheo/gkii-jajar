@@ -85,6 +85,8 @@ const {
     daftarJemaat: jemaatResponse.data,
     daftarJadwal: jadwalResponse.data
   }
+}, {
+  server: false
 })
 
 const daftarRiwayat = computed(() => dataAwal.value?.daftarRiwayat ?? [])

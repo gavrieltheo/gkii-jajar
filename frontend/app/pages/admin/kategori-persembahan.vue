@@ -34,6 +34,8 @@ const {
     headers: authorization.value
   })
   return response.data
+}, {
+  server: false
 })
 
 const modeEdit = computed(() => idKategoriDiedit.value !== null)

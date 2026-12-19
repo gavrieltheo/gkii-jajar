@@ -38,6 +38,8 @@ const {
   })
 
   return response.data
+}, {
+  server: false
 })
 
 function formatRupiah(nilai: string) {

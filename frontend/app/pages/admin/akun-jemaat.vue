@@ -3,7 +3,11 @@ type Jemaat = { idJemaat: number; namaLengkap: string; telepon: string | null; s
 const { apiFetch } = useApi()
 const tokenAdmin = useCookie<string | null>('gkii_admin_token')
 const authorization = computed(() => ({ Authorization: `Bearer ${tokenAdmin.value}` }))
-const { data: daftarJemaat, pending } = await useAsyncData('admin-akun-jemaat', async () => (await apiFetch<Jemaat[]>('/jemaat', { headers: authorization.value })).data)
+const { data: daftarJemaat, pending } = await useAsyncData(
+  'admin-akun-jemaat',
+  async () => (await apiFetch<Jemaat[]>('/jemaat', { headers: authorization.value })).data,
+  { server: false, default: () => [] }
+)
 const idJemaat = ref<number | null>(null)
 const email = ref('')
 const pesan = ref('')

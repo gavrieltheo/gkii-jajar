@@ -69,6 +69,8 @@ const {
   })
 
   return response.data
+}, {
+  server: false
 })
 
 const modeEdit = computed(() => idKegiatanDiedit.value !== null)

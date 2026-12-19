@@ -25,7 +25,7 @@ const { data: dataAwal, pending, error, refresh } = await useAsyncData('admin-ke
     apiFetch<Persembahan[]>('/persembahan', { headers: authorization.value })
   ])
   return { daftarKeuangan: keuanganResponse.data, daftarPersembahan: persembahanResponse.data }
-})
+}, { server: false })
 
 const daftarKeuangan = computed(() => dataAwal.value?.daftarKeuangan ?? [])
 const daftarPersembahan = computed(() => dataAwal.value?.daftarPersembahan ?? [])

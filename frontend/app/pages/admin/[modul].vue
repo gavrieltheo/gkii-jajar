@@ -86,6 +86,8 @@ const {
   })
 
   return response.data
+}, {
+  server: false
 })
 
 const kolom = computed(() => {

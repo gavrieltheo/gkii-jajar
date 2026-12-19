@@ -64,6 +64,8 @@ const {
     daftarPersembahan: persembahanResponse.data,
     daftarKategori: kategoriResponse.data
   }
+}, {
+  server: false
 })
 
 const daftarPersembahan = computed(() => dataAwal.value?.daftarPersembahan ?? [])
