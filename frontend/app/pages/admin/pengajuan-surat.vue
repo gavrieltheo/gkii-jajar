@@ -374,8 +374,8 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                       <label class="visually-hidden" :for="`ubah-nomor-surat-${item.idPermohonan}`">Nomor surat</label>
                       <input :id="`ubah-nomor-surat-${item.idPermohonan}`" v-model="nomorSurat[item.idPermohonan]" class="form-control form-control-sm" maxlength="100" placeholder="Contoh: 012/GKII-JJR/XII/2026" />
                       <div class="d-flex gap-1 mt-1">
-                        <button class="btn btn-sm btn-outline-gkii" :disabled="diproses === item.idPermohonan" @click="simpanNomorSurat(item)">Simpan</button>
-                        <button class="btn btn-sm btn-link text-secondary" type="button" @click="batalUbahNomorSurat(item.idPermohonan)">Batal</button>
+                        <button class="btn btn-sm btn-gkii-primary" :disabled="diproses === item.idPermohonan" @click="simpanNomorSurat(item)">Simpan</button>
+                        <button class="btn btn-sm btn-secondary" type="button" @click="batalUbahNomorSurat(item.idPermohonan)">Batal</button>
                       </div>
                     </div>
                     <div v-else class="nomor-surat-value">
@@ -401,26 +401,26 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                     ></textarea>
                     <div class="d-flex flex-wrap gap-1">
                       <button
-                        class="btn btn-sm btn-outline-warning"
+                        class="btn btn-sm btn-warning"
                         :disabled="diproses === item.idPermohonan"
                         @click="tindakLanjuti(item, 'PERLU_PERBAIKAN')"
                       >
                         Minta perbaikan</button
                       ><button
-                        class="btn btn-sm btn-outline-gkii"
+                        class="btn btn-sm btn-gkii-primary"
                         :disabled="diproses === item.idPermohonan"
                         @click="tindakLanjuti(item, 'DIPROSES')"
                       >
                         Proses</button
                       ><button
-                        class="btn btn-sm btn-outline-danger"
+                        class="btn btn-sm btn-danger"
                         :disabled="diproses === item.idPermohonan"
                         @click="tindakLanjuti(item, 'DITOLAK')"
                       >
                         Tolak
                       </button>
                       <button
-                        class="btn btn-sm btn-danger"
+                        class="btn btn-sm btn-batalkan"
                         :disabled="diproses === item.idPermohonan"
                         @click="batalkan(item)"
                       >
@@ -455,7 +455,7 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                 </td>
                 <td class="archive-cell">
                   <span v-if="item.diarsipkan" class="text-secondary">Diarsipkan</span>
-                  <button v-else-if="['SELESAI', 'DITOLAK', 'DIBATALKAN'].includes(item.status)" class="btn btn-sm btn-outline-secondary" :disabled="diproses === item.idPermohonan" @click="arsipkan(item)">Arsipkan</button>
+                  <button v-else-if="['SELESAI', 'DITOLAK', 'DIBATALKAN'].includes(item.status)" class="btn btn-sm btn-secondary" :disabled="diproses === item.idPermohonan" @click="arsipkan(item)">Arsipkan</button>
                   <span v-else class="text-secondary">—</span>
                 </td>
               </tr>
@@ -475,7 +475,7 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                         <h2>Perjalanan permohonan</h2>
                       </div>
                       <button
-                        class="btn btn-sm btn-outline-secondary"
+                        class="btn btn-sm btn-secondary"
                         type="button"
                         @click="riwayatTerbuka = null"
                       >
@@ -604,6 +604,15 @@ th {
 }
 .archive-cell {
   min-width: 7rem;
+}
+.btn-batalkan {
+  --bs-btn-bg: #9a3440;
+  --bs-btn-border-color: #9a3440;
+  --bs-btn-color: #ffffff;
+  --bs-btn-hover-bg: #7e2933;
+  --bs-btn-hover-border-color: #7e2933;
+  --bs-btn-active-bg: #69212a;
+  --bs-btn-active-border-color: #69212a;
 }
 .riwayat-overlay {
   align-items: center;
