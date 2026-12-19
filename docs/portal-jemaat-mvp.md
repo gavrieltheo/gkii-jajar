@@ -39,7 +39,9 @@ Status yang valid: `DIAJUKAN`, `PERLU_PERBAIKAN`, `DIPROSES`, `SELESAI`,
 | `POST /api/surat-permohonan` | Jemaat | Mengajukan surat keterangan jemaat. |
 | `DELETE /api/surat-permohonan/:id` | Jemaat | Membatalkan permohonan yang masih diajukan. |
 | `GET /api/admin/surat-permohonan` | Admin | Semua permohonan untuk ditindaklanjuti. |
-| `PUT /api/admin/surat-permohonan/:id/status` | Admin | Ubah status, catatan admin, dan tautan dokumen. |
+| `PUT /api/admin/surat-permohonan/:id/status` | Admin | Ubah status dan catatan admin. |
+| `POST /api/admin/surat-permohonan/:id/dokumen/upload-url` | Admin | Membuat URL unggah PDF sekali pakai yang berlaku sementara untuk path surat tersebut. |
+| `PUT /api/admin/surat-permohonan/:id/dokumen` | Admin | Memverifikasi PDF yang sudah diunggah ke Storage, menyimpan nomor surat, lalu menyelesaikan permohonan. |
 
 Kesalahan yang penting: `401` token hilang/tidak valid, `403` peran tidak
 berhak atau mencoba membuka milik orang lain, `400` data/status tidak valid,
@@ -50,6 +52,6 @@ dan `404` permohonan tidak ditemukan.
 Backend memerlukan `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, dan
 `GOOGLE_REDIRECT_URI`. Redirect URI harus persis sama dengan yang didaftarkan
 di Google Cloud, misalnya
-`https://gkii-jajar-production.up.railway.app/api/auth/google/callback`.
+`https://gkii-jajar-sable.vercel.app/api/auth/google/callback`.
 Untuk lokal gunakan callback lokal yang sesuai. Nilai rahasia tidak boleh
 disimpan dalam Git atau disalin ke frontend.

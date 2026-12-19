@@ -269,14 +269,25 @@ async function unggahDanSelesaikan(item: Permohonan) {
   pesan.value = "";
   gagal.value = "";
   try {
+    const upload = await apiFetch<{ path: string; uploadUrl: string }>(
+      `/admin/surat-permohonan/${item.idPermohonan}/dokumen/upload-url`,
+      {
+        method: "POST",
+        headers: authorization.value,
+      },
+    );
+    const responseUnggah = await fetch(upload.data.uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": "application/pdf" },
+      body: file,
+    });
+    if (!responseUnggah.ok) {
+      throw new Error("PDF belum dapat diunggah langsung ke penyimpanan surat.");
+    }
     await apiFetch(`/admin/surat-permohonan/${item.idPermohonan}/dokumen`, {
       method: "PUT",
-      headers: {
-        ...authorization.value,
-        "Content-Type": "application/pdf",
-        "X-Nomor-Surat": nomor,
-      },
-      body: file,
+      headers: authorization.value,
+      body: { nomorSurat: nomor, dokumenPath: upload.data.path },
     });
     pesan.value = "PDF berhasil diunggah dan permohonan dinyatakan selesai.";
     filePdf[item.idPermohonan] = null;
@@ -285,6 +296,7 @@ async function unggahDanSelesaikan(item: Permohonan) {
   } catch (caught: unknown) {
     gagal.value =
       (caught as { data?: { message?: string } }).data?.message ??
+      (caught instanceof Error ? caught.message : undefined) ??
       "PDF belum dapat diunggah.";
   } finally {
     diproses.value = null;

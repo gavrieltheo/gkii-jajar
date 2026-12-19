@@ -128,6 +128,16 @@ export async function selesaikanPermohonanDenganDokumen(idPermohonan: number, do
   return ambilPermohonan(idPermohonan);
 }
 
+export async function permohonanSiapDiunggah(idPermohonan: number): Promise<boolean> {
+  const result = await pool.query<{ idPermohonan: number }>(
+    `SELECT id_permohonan AS "idPermohonan"
+     FROM surat_permohonan
+     WHERE id_permohonan = $1 AND status = 'DIPROSES'`,
+    [idPermohonan]
+  );
+  return Boolean(result.rows[0]);
+}
+
 export async function ubahNomorSurat(idPermohonan: number, nomorSurat: string, idAdmin: number): Promise<SuratPermohonan | null> {
   const diperbarui = await dalamTransaksi(async (client) => {
     const result = await client.query<{ idPermohonan: number }>(
