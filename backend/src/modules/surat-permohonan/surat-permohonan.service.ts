@@ -189,3 +189,11 @@ export async function getDokumenPathUntukJemaat(idPermohonan: number, idJemaat: 
   );
   return result.rows[0]?.dokumenUrl ?? null;
 }
+
+export async function getDokumenPathUntukAdmin(idPermohonan: number): Promise<string | null> {
+  const result = await pool.query<{ dokumenUrl: string | null }>(
+    'SELECT dokumen_url AS "dokumenUrl" FROM surat_permohonan WHERE id_permohonan = $1 AND status = \'SELESAI\'',
+    [idPermohonan]
+  );
+  return result.rows[0]?.dokumenUrl ?? null;
+}

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { requireAdmin, requireJemaat } from '../../middleware/auth.middleware.js';
 import { createPdfDownloadUrl, createSignedPdfUpload, ensurePdfSuratUploaded } from './surat-storage.service.js';
-import { arsipkanPermohonan, batalkanPermohonan, createPermohonan, getDokumenPathUntukJemaat, getPermohonanSaya, getSemuaPermohonan, permohonanSiapDiunggah, revisiPermohonan, selesaikanPermohonanDenganDokumen, tindakLanjutiPermohonan, ubahNomorSurat, type StatusPermohonan } from './surat-permohonan.service.js';
+import { arsipkanPermohonan, batalkanPermohonan, createPermohonan, getDokumenPathUntukAdmin, getDokumenPathUntukJemaat, getPermohonanSaya, getSemuaPermohonan, permohonanSiapDiunggah, revisiPermohonan, selesaikanPermohonanDenganDokumen, tindakLanjutiPermohonan, ubahNomorSurat, type StatusPermohonan } from './surat-permohonan.service.js';
 
 export const suratPermohonanRouter = Router();
 const statuses: StatusPermohonan[] = ['DIAJUKAN', 'PERLU_PERBAIKAN', 'DIPROSES', 'SELESAI', 'DITOLAK'];
@@ -12,6 +12,13 @@ suratPermohonanRouter.put('/:id', requireJemaat, async (request, response) => { 
 suratPermohonanRouter.get('/:id/dokumen', requireJemaat, async (request, response) => { const id = Number(request.params.id); if (!Number.isInteger(id)) return response.status(400).json({ message: 'ID permohonan tidak valid.' }); const path = await getDokumenPathUntukJemaat(id, request.user!.idJemaat!); if (!path) return response.status(404).json({ message: 'Dokumen belum tersedia.' }); return response.json({ data: { url: await createPdfDownloadUrl(path) } }); });
 export const suratPermohonanAdminRouter = Router();
 suratPermohonanAdminRouter.get('/', requireAdmin, async (_request, response) => response.json({ data: await getSemuaPermohonan() }));
+suratPermohonanAdminRouter.get('/:id/dokumen', requireAdmin, async (request, response) => {
+  const id = Number(request.params.id);
+  if (!Number.isInteger(id)) return response.status(400).json({ message: 'ID permohonan tidak valid.' });
+  const path = await getDokumenPathUntukAdmin(id);
+  if (!path) return response.status(404).json({ message: 'Dokumen PDF belum tersedia untuk permohonan ini.' });
+  return response.json({ data: { url: await createPdfDownloadUrl(path) } });
+});
 suratPermohonanAdminRouter.put('/:id/status', requireAdmin, async (request, response) => { const id = Number(request.params.id); const status = request.body?.status; const catatanAdmin = optionalText(request.body?.catatanAdmin); if (!Number.isInteger(id) || !['PERLU_PERBAIKAN', 'DIPROSES', 'DITOLAK'].includes(status)) return response.status(400).json({ message: 'Status tindakan tidak valid.' }); if ((status === 'PERLU_PERBAIKAN' || status === 'DITOLAK') && !catatanAdmin) return response.status(400).json({ message: 'Catatan admin wajib diisi untuk tindakan ini.' }); const data = await tindakLanjutiPermohonan(id, status, catatanAdmin, request.admin!.id); return data ? response.json({ data }) : response.status(404).json({ message: 'Permohonan tidak ditemukan atau sudah selesai.' }); });
 suratPermohonanAdminRouter.post('/:id/dokumen/upload-url', requireAdmin, async (request, response) => {
   const id = Number(request.params.id);

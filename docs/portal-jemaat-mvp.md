@@ -39,6 +39,7 @@ Status yang valid: `DIAJUKAN`, `PERLU_PERBAIKAN`, `DIPROSES`, `SELESAI`,
 | `POST /api/surat-permohonan` | Jemaat | Mengajukan surat keterangan jemaat. |
 | `DELETE /api/surat-permohonan/:id` | Jemaat | Membatalkan permohonan yang masih diajukan. |
 | `GET /api/admin/surat-permohonan` | Admin | Semua permohonan untuk ditindaklanjuti. |
+| `GET /api/admin/surat-permohonan/:id/dokumen` | Admin | Membuat tautan unduh PDF surat final yang berlaku sementara. Hanya tersedia untuk surat selesai. |
 | `PUT /api/admin/surat-permohonan/:id/status` | Admin | Ubah status dan catatan admin. |
 | `POST /api/admin/surat-permohonan/:id/dokumen/upload-url` | Admin | Membuat URL unggah PDF sekali pakai yang berlaku sementara untuk path surat tersebut. |
 | `PUT /api/admin/surat-permohonan/:id/dokumen` | Admin | Memverifikasi PDF yang sudah diunggah ke Storage, menyimpan nomor surat, lalu menyelesaikan permohonan. |

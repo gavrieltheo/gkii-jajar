@@ -59,20 +59,15 @@ const pesan = ref("");
 const gagal = ref("");
 const filePdf = reactive<Record<number, File | null>>({});
 const nomorSurat = reactive<Record<number, string>>({});
-const riwayatTerbuka = ref<number | null>(null);
 const nomorSuratSedangDiubah = ref<number | null>(null);
+const riwayatTerbuka = ref<number | null>(null);
 const permohonanDikelola = ref<Permohonan | null>(null);
+const permohonanDetail = ref<Permohonan | null>(null);
 const tindakanModal = ref<TindakanModal>("DIPROSES");
 const ringkasanErrorModal = ref<HTMLElement | null>(null);
 const kataKunci = ref("");
 const statusDipilih = ref<Status | "">("");
 const tampilanArsip = ref<"AKTIF" | "ARSIP">("AKTIF");
-const permohonanRiwayat = computed(
-  () =>
-    (permohonan.value ?? []).find(
-      (item) => item.idPermohonan === riwayatTerbuka.value,
-    ) ?? null,
-);
 watch(gagal, async (pesanError) => {
   if (!pesanError || !permohonanDikelola.value) return;
   await nextTick();
@@ -124,6 +119,29 @@ function formatWaktu(value: string) {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value));
+}
+function tanggalSelesai(item: Permohonan) {
+  return item.riwayat.find((entry) => entry.aksi === "SELESAI")?.createdAt ?? null;
+}
+function bukaDetail(item: Permohonan) {
+  permohonanDetail.value = item;
+}
+function tutupDetail() {
+  permohonanDetail.value = null;
+}
+async function unduhDokumenAdmin(item: Permohonan) {
+  gagal.value = "";
+  try {
+    const result = await apiFetch<{ url: string }>(
+      `/admin/surat-permohonan/${item.idPermohonan}/dokumen`,
+      { headers: authorization.value },
+    );
+    window.open(result.data.url, "_blank", "noopener");
+  } catch (caught: unknown) {
+    gagal.value =
+      (caught as { data?: { message?: string } }).data?.message ??
+      "PDF surat belum dapat diunduh.";
+  }
 }
 async function tindakLanjuti(item: Permohonan, status: Tindakan) {
   diproses.value = item.idPermohonan;
@@ -441,12 +459,20 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                   <template v-else-if="item.status === 'SELESAI'">
                     <div class="document-action">
                       <span class="text-success fw-semibold">PDF siap diunduh jemaat</span>
-                      <button v-if="item.riwayat.length" class="btn btn-sm btn-link btn-detail" type="button" :aria-label="`Lihat riwayat ${item.tujuan}`" @click="riwayatTerbuka = item.idPermohonan">⌄</button>
+                      <button class="btn btn-sm btn-success" type="button" @click="unduhDokumenAdmin(item)">Unduh PDF</button>
+                      <button class="btn btn-sm btn-outline-gkii" type="button" @click="bukaDetail(item)">Detail</button>
                     </div>
                   </template><template v-else>
-                    <button v-if="item.riwayat.length" class="btn btn-sm btn-link detail-link" type="button" @click="riwayatTerbuka = item.idPermohonan">Lihat riwayat</button>
-                    <span v-else class="text-secondary">Tidak ada tindakan</span>
+                    <button class="btn btn-sm btn-outline-gkii" type="button" @click="bukaDetail(item)">Detail</button>
                   </template>
+                  <button
+                    v-if="['DIAJUKAN', 'PERLU_PERBAIKAN', 'DIPROSES'].includes(item.status)"
+                    class="btn btn-sm btn-outline-gkii ms-1"
+                    type="button"
+                    @click="bukaDetail(item)"
+                  >
+                    Detail
+                  </button>
                 </td>
                 <td class="archive-cell">
                   <span v-if="item.diarsipkan" class="text-secondary">Diarsipkan</span>
@@ -455,7 +481,7 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                 </td>
               </tr>
               <tr
-                v-if="riwayatTerbuka === item.idPermohonan"
+                v-if="false"
               >
                 <td colspan="7" class="p-0 border-0">
                   <section
@@ -551,6 +577,52 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
             </button>
           </div>
         </form>
+      </section>
+    </div>
+    <div v-if="permohonanDetail" class="detail-overlay" @click.self="tutupDetail">
+      <section class="detail-dialog" aria-modal="true" role="dialog" aria-labelledby="judul-detail-surat">
+        <div class="detail-heading">
+          <div>
+            <p class="riwayat-label">RINGKASAN PERMOHONAN</p>
+            <h2 id="judul-detail-surat">Detail surat</h2>
+            <p class="text-secondary mb-0">{{ permohonanDetail.namaLengkap }}</p>
+          </div>
+          <button class="btn btn-sm btn-secondary" type="button" @click="tutupDetail">Tutup</button>
+        </div>
+        <div v-if="gagal" class="alert alert-danger" role="alert">{{ gagal }}</div>
+        <dl class="detail-grid">
+          <div><dt>Tujuan surat</dt><dd>{{ permohonanDetail.tujuan }}</dd></div>
+          <div><dt>Status</dt><dd><span class="status-badge">{{ labelStatus(permohonanDetail.status) }}</span></dd></div>
+          <div><dt>Diajukan</dt><dd>{{ formatWaktu(permohonanDetail.createdAt) }}</dd></div>
+          <div><dt>Dibutuhkan</dt><dd>{{ permohonanDetail.tanggalDibutuhkan || 'Tidak ditentukan' }}</dd></div>
+          <div><dt>Nomor surat</dt><dd>{{ permohonanDetail.nomorSurat || 'Belum diterbitkan' }}</dd></div>
+          <div v-if="tanggalSelesai(permohonanDetail)"><dt>Diselesaikan</dt><dd>{{ formatWaktu(tanggalSelesai(permohonanDetail)!) }}</dd></div>
+        </dl>
+        <div class="detail-notes">
+          <div><p class="detail-label">CATATAN PEMOHON</p><p>{{ permohonanDetail.catatanPemohon || 'Tidak ada catatan.' }}</p></div>
+          <div><p class="detail-label">CATATAN ADMIN</p><p>{{ permohonanDetail.catatanAdmin || 'Belum ada catatan admin.' }}</p></div>
+        </div>
+        <button
+          v-if="permohonanDetail.status === 'SELESAI' && permohonanDetail.dokumenTersedia"
+          class="btn btn-success mb-4"
+          type="button"
+          @click="unduhDokumenAdmin(permohonanDetail)"
+        >
+          Unduh PDF surat
+        </button>
+        <section class="detail-riwayat" aria-label="Riwayat pengajuan surat">
+          <p class="riwayat-label">RIWAYAT PENGAJUAN</p>
+          <ol class="timeline">
+            <li v-for="entry in permohonanDetail.riwayat" :key="entry.idRiwayat" class="timeline-item">
+              <span class="timeline-dot"></span>
+              <div>
+                <p class="timeline-title">{{ labelAksi(entry.aksi) }}</p>
+                <p v-if="entry.catatan" class="timeline-note">{{ entry.catatan }}</p>
+                <p class="timeline-meta">{{ formatWaktu(entry.createdAt) }}<template v-if="entry.pelaku"> · oleh {{ entry.pelaku }}</template></p>
+              </div>
+            </li>
+          </ol>
+        </section>
       </section>
     </div>
   </div>
@@ -670,6 +742,70 @@ th {
   padding: 1.5rem;
   width: 100%;
 }
+.detail-overlay {
+  align-items: center;
+  background: rgb(8 31 24 / 45%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 1rem;
+  position: fixed;
+  z-index: 1120;
+}
+.detail-dialog {
+  background: var(--gkii-surface);
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 22%);
+  max-height: min(44rem, calc(100vh - 2rem));
+  max-width: 48rem;
+  overflow: auto;
+  padding: 1.5rem;
+  width: 100%;
+}
+.detail-heading {
+  align-items: flex-start;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+.detail-heading h2 {
+  color: var(--gkii-green-900);
+  font-size: 1.3rem;
+  margin: 0 0 0.25rem;
+}
+.detail-grid {
+  display: grid;
+  gap: 1rem 1.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0 0 1.25rem;
+}
+.detail-grid dt,
+.detail-label {
+  color: var(--bs-secondary-color);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0 0 0.2rem;
+  text-transform: uppercase;
+}
+.detail-grid dd {
+  margin: 0;
+}
+.detail-notes {
+  border-top: 1px solid var(--gkii-border);
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0 0 1.25rem;
+  padding-top: 1rem;
+}
+.detail-notes p:last-child {
+  margin: 0;
+}
+.detail-riwayat {
+  border-top: 1px solid var(--gkii-border);
+  padding-top: 1rem;
+}
 .kelola-heading {
   align-items: flex-start;
   display: flex;
@@ -779,6 +915,10 @@ th {
   }
   .filter-count {
     white-space: normal;
+  }
+  .detail-grid,
+  .detail-notes {
+    grid-template-columns: 1fr;
   }
 }
 </style>
