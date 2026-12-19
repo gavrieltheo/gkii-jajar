@@ -12,7 +12,7 @@ export default defineNuxtConfig({
     public: {
       apiBase:
         nodeProcess.env.NUXT_PUBLIC_API_BASE ??
-        'http://localhost:3001/api'
+        '/api'
     }
   }
 })

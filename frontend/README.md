@@ -73,3 +73,13 @@ bun run preview
 ```
 
 Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+
+## API tanpa Railway
+
+Endpoint Express dari folder `../backend/src` dijalankan sebagai server route Nuxt pada
+`/api/*`. Untuk deploy di Vercel, isi environment variables sesuai `./.env.example`.
+Gunakan `NUXT_PUBLIC_API_BASE=/api` atau hapus variabel tersebut agar frontend mengakses
+API pada domain Vercel yang sama.
+
+Migrasi database tetap dijalankan secara manual terhadap Supabase sebelum fitur yang
+memerlukan kolom baru dipublikasikan.
