@@ -1,63 +1,131 @@
 import { pool } from '../../database/pool.js';
+import type { PoolClient } from 'pg';
 
 export type StatusPermohonan = 'DIAJUKAN' | 'PERLU_PERBAIKAN' | 'DIPROSES' | 'SELESAI' | 'DITOLAK';
-export type SuratPermohonan = { idPermohonan: number; idJemaat: number; namaLengkap: string; jenisSurat: 'KETERANGAN_JEMAAT'; tujuan: string; tanggalDibutuhkan: string | null; catatanPemohon: string | null; status: StatusPermohonan; catatanAdmin: string | null; dokumenTersedia: boolean; createdAt: Date };
+type AksiRiwayat = 'DIAJUKAN' | 'DIPERBAIKI' | 'PERLU_PERBAIKAN' | 'DIPROSES' | 'DITOLAK' | 'SELESAI' | 'MIGRASI';
+export type RiwayatPermohonan = { idRiwayat: number; aksi: AksiRiwayat; status: StatusPermohonan; catatan: string | null; pelaku: string | null; createdAt: Date };
+export type SuratPermohonan = { idPermohonan: number; idJemaat: number; namaLengkap: string; jenisSurat: 'KETERANGAN_JEMAAT'; tujuan: string; tanggalDibutuhkan: string | null; catatanPemohon: string | null; status: StatusPermohonan; catatanAdmin: string | null; dokumenTersedia: boolean; createdAt: Date; riwayat: RiwayatPermohonan[] };
 
 const selectPermohonan = `SELECT s.id_permohonan AS "idPermohonan", s.id_jemaat AS "idJemaat", j.nama_lengkap AS "namaLengkap", s.jenis_surat AS "jenisSurat", s.tujuan, TO_CHAR(s.tanggal_dibutuhkan, 'YYYY-MM-DD') AS "tanggalDibutuhkan", s.catatan_pemohon AS "catatanPemohon", s.status, s.catatan_admin AS "catatanAdmin", s.dokumen_url IS NOT NULL AS "dokumenTersedia", s.created_at AS "createdAt" FROM surat_permohonan s JOIN jemaat j ON j.id_jemaat = s.id_jemaat`;
 
+type SuratPermohonanTanpaRiwayat = Omit<SuratPermohonan, 'riwayat'>;
+
+async function lengkapiRiwayat(permohonan: SuratPermohonanTanpaRiwayat[]): Promise<SuratPermohonan[]> {
+  if (!permohonan.length) return [];
+  const ids = permohonan.map((item) => item.idPermohonan);
+  const result = await pool.query<RiwayatPermohonan & { idPermohonan: number }>(
+    `SELECT r.id_riwayat AS "idRiwayat", r.id_permohonan AS "idPermohonan", r.aksi, r.status, r.catatan,
+            u.nama AS pelaku, r.created_at AS "createdAt"
+     FROM surat_permohonan_riwayat r
+     LEFT JOIN users u ON u.id_user = r.id_user
+     WHERE r.id_permohonan = ANY($1::integer[])
+     ORDER BY r.created_at ASC, r.id_riwayat ASC`,
+    [ids]
+  );
+  const perPermohonan = new Map<number, RiwayatPermohonan[]>();
+  for (const item of result.rows) {
+    const { idPermohonan, ...riwayat } = item;
+    perPermohonan.set(idPermohonan, [...(perPermohonan.get(idPermohonan) ?? []), riwayat]);
+  }
+  return permohonan.map((item) => ({ ...item, riwayat: perPermohonan.get(item.idPermohonan) ?? [] }));
+}
+
+async function ambilPermohonan(idPermohonan: number): Promise<SuratPermohonan | null> {
+  const result = await pool.query<SuratPermohonanTanpaRiwayat>(`${selectPermohonan} WHERE s.id_permohonan = $1`, [idPermohonan]);
+  return (await lengkapiRiwayat(result.rows))[0] ?? null;
+}
+
+async function catatRiwayat(client: PoolClient, idPermohonan: number, aksi: AksiRiwayat, status: StatusPermohonan, catatan: string | null, idUser: number): Promise<void> {
+  await client.query(
+    'INSERT INTO surat_permohonan_riwayat (id_permohonan, aksi, status, catatan, id_user) VALUES ($1, $2, $3, $4, $5)',
+    [idPermohonan, aksi, status, catatan, idUser]
+  );
+}
+
+async function dalamTransaksi<T>(callback: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const value = await callback(client);
+    await client.query('COMMIT');
+    return value;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export async function getPermohonanSaya(idJemaat: number): Promise<SuratPermohonan[]> {
-  const result = await pool.query<SuratPermohonan>(`${selectPermohonan} WHERE s.id_jemaat = $1 ORDER BY s.created_at DESC`, [idJemaat]);
-  return result.rows;
+  const result = await pool.query<SuratPermohonanTanpaRiwayat>(`${selectPermohonan} WHERE s.id_jemaat = $1 ORDER BY s.created_at DESC`, [idJemaat]);
+  return lengkapiRiwayat(result.rows);
 }
 
 export async function getSemuaPermohonan(): Promise<SuratPermohonan[]> {
-  const result = await pool.query<SuratPermohonan>(`${selectPermohonan} ORDER BY s.created_at DESC`);
-  return result.rows;
+  const result = await pool.query<SuratPermohonanTanpaRiwayat>(`${selectPermohonan} ORDER BY s.created_at DESC`);
+  return lengkapiRiwayat(result.rows);
 }
 
-export async function createPermohonan(idJemaat: number, tujuan: string, tanggalDibutuhkan: string | null, catatanPemohon: string | null): Promise<SuratPermohonan> {
-  const result = await pool.query<{ idPermohonan: number }>('INSERT INTO surat_permohonan (id_jemaat, jenis_surat, tujuan, tanggal_dibutuhkan, catatan_pemohon) VALUES ($1, \'KETERANGAN_JEMAAT\', $2, $3, $4) RETURNING id_permohonan AS "idPermohonan"', [idJemaat, tujuan, tanggalDibutuhkan, catatanPemohon]);
-  const data = await pool.query<SuratPermohonan>(`${selectPermohonan} WHERE s.id_permohonan = $1`, [result.rows[0].idPermohonan]);
-  return data.rows[0];
+export async function createPermohonan(idJemaat: number, idUser: number, tujuan: string, tanggalDibutuhkan: string | null, catatanPemohon: string | null): Promise<SuratPermohonan> {
+  const idPermohonan = await dalamTransaksi(async (client) => {
+    const result = await client.query<{ idPermohonan: number }>('INSERT INTO surat_permohonan (id_jemaat, jenis_surat, tujuan, tanggal_dibutuhkan, catatan_pemohon) VALUES ($1, \'KETERANGAN_JEMAAT\', $2, $3, $4) RETURNING id_permohonan AS "idPermohonan"', [idJemaat, tujuan, tanggalDibutuhkan, catatanPemohon]);
+    const id = result.rows[0].idPermohonan;
+    await catatRiwayat(client, id, 'DIAJUKAN', 'DIAJUKAN', catatanPemohon, idUser);
+    return id;
+  });
+  return (await ambilPermohonan(idPermohonan))!;
 }
 
-export async function revisiPermohonan(idPermohonan: number, idJemaat: number, tujuan: string, tanggalDibutuhkan: string | null, catatanPemohon: string | null): Promise<SuratPermohonan | null> {
-  const result = await pool.query<{ idPermohonan: number }>(
-    `UPDATE surat_permohonan
-     SET tujuan = $3, tanggal_dibutuhkan = $4, catatan_pemohon = $5, status = 'DIAJUKAN', catatan_admin = NULL, updated_at = CURRENT_TIMESTAMP
-     WHERE id_permohonan = $1 AND id_jemaat = $2 AND status = 'PERLU_PERBAIKAN'
-     RETURNING id_permohonan AS "idPermohonan"`,
-    [idPermohonan, idJemaat, tujuan, tanggalDibutuhkan, catatanPemohon]
-  );
-  if (!result.rows[0]) return null;
-  const data = await pool.query<SuratPermohonan>(`${selectPermohonan} WHERE s.id_permohonan = $1`, [idPermohonan]);
-  return data.rows[0] ?? null;
+export async function revisiPermohonan(idPermohonan: number, idJemaat: number, idUser: number, tujuan: string, tanggalDibutuhkan: string | null, catatanPemohon: string | null): Promise<SuratPermohonan | null> {
+  const diperbarui = await dalamTransaksi(async (client) => {
+    const result = await client.query<{ idPermohonan: number }>(
+      `UPDATE surat_permohonan
+       SET tujuan = $3, tanggal_dibutuhkan = $4, catatan_pemohon = $5, status = 'DIAJUKAN', catatan_admin = NULL, updated_at = CURRENT_TIMESTAMP
+       WHERE id_permohonan = $1 AND id_jemaat = $2 AND status = 'PERLU_PERBAIKAN'
+       RETURNING id_permohonan AS "idPermohonan"`,
+      [idPermohonan, idJemaat, tujuan, tanggalDibutuhkan, catatanPemohon]
+    );
+    if (!result.rows[0]) return false;
+    await catatRiwayat(client, idPermohonan, 'DIPERBAIKI', 'DIAJUKAN', catatanPemohon, idUser);
+    return true;
+  });
+  if (!diperbarui) return null;
+  return ambilPermohonan(idPermohonan);
 }
 
 export async function tindakLanjutiPermohonan(idPermohonan: number, status: Extract<StatusPermohonan, 'PERLU_PERBAIKAN' | 'DIPROSES' | 'DITOLAK'>, catatanAdmin: string | null, idAdmin: number): Promise<SuratPermohonan | null> {
-  const result = await pool.query<{ idPermohonan: number }>(
-    `UPDATE surat_permohonan
-     SET status = $2, catatan_admin = $3, diproses_oleh = $4, diproses_pada = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-     WHERE id_permohonan = $1 AND status <> 'SELESAI'
-     RETURNING id_permohonan AS "idPermohonan"`,
-    [idPermohonan, status, catatanAdmin, idAdmin]
-  );
-  if (!result.rows[0]) return null;
-  const data = await pool.query<SuratPermohonan>(`${selectPermohonan} WHERE s.id_permohonan = $1`, [idPermohonan]);
-  return data.rows[0] ?? null;
+  const diperbarui = await dalamTransaksi(async (client) => {
+    const result = await client.query<{ idPermohonan: number }>(
+      `UPDATE surat_permohonan
+       SET status = $2, catatan_admin = $3, diproses_oleh = $4, diproses_pada = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+       WHERE id_permohonan = $1 AND status <> 'SELESAI'
+       RETURNING id_permohonan AS "idPermohonan"`,
+      [idPermohonan, status, catatanAdmin, idAdmin]
+    );
+    if (!result.rows[0]) return false;
+    await catatRiwayat(client, idPermohonan, status, status, catatanAdmin, idAdmin);
+    return true;
+  });
+  if (!diperbarui) return null;
+  return ambilPermohonan(idPermohonan);
 }
 
 export async function selesaikanPermohonanDenganDokumen(idPermohonan: number, dokumenPath: string, idAdmin: number): Promise<SuratPermohonan | null> {
-  const result = await pool.query<{ idPermohonan: number }>(
-    `UPDATE surat_permohonan
-     SET status = 'SELESAI', dokumen_url = $2, diproses_oleh = $3, diproses_pada = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-     WHERE id_permohonan = $1 AND status = 'DIPROSES'
-     RETURNING id_permohonan AS "idPermohonan"`,
-    [idPermohonan, dokumenPath, idAdmin]
-  );
-  if (!result.rows[0]) return null;
-  const data = await pool.query<SuratPermohonan>(`${selectPermohonan} WHERE s.id_permohonan = $1`, [idPermohonan]);
-  return data.rows[0] ?? null;
+  const diperbarui = await dalamTransaksi(async (client) => {
+    const result = await client.query<{ idPermohonan: number }>(
+      `UPDATE surat_permohonan
+       SET status = 'SELESAI', dokumen_url = $2, diproses_oleh = $3, diproses_pada = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+       WHERE id_permohonan = $1 AND status = 'DIPROSES'
+       RETURNING id_permohonan AS "idPermohonan"`,
+      [idPermohonan, dokumenPath, idAdmin]
+    );
+    if (!result.rows[0]) return false;
+    await catatRiwayat(client, idPermohonan, 'SELESAI', 'SELESAI', 'Surat final PDF telah diunggah.', idAdmin);
+    return true;
+  });
+  if (!diperbarui) return null;
+  return ambilPermohonan(idPermohonan);
 }
 
 export async function getDokumenPathUntukJemaat(idPermohonan: number, idJemaat: number): Promise<string | null> {
