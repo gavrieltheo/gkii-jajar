@@ -7,6 +7,7 @@ type Status =
   | "DITOLAK"
   | "DIBATALKAN";
 type Tindakan = Extract<Status, "PERLU_PERBAIKAN" | "DIPROSES" | "DITOLAK">;
+type TindakanModal = Tindakan | "DIBATALKAN" | "SELESAI";
 type Riwayat = {
   idRiwayat: number;
   aksi: string;
@@ -54,6 +55,8 @@ const filePdf = reactive<Record<number, File | null>>({});
 const nomorSurat = reactive<Record<number, string>>({});
 const riwayatTerbuka = ref<number | null>(null);
 const nomorSuratSedangDiubah = ref<number | null>(null);
+const permohonanDikelola = ref<Permohonan | null>(null);
+const tindakanModal = ref<TindakanModal>("DIPROSES");
 const kataKunci = ref("");
 const statusDipilih = ref<Status | "">("");
 const tampilanArsip = ref<"AKTIF" | "ARSIP">("AKTIF");
@@ -189,6 +192,30 @@ function mulaiUbahNomorSurat(item: Permohonan) {
 function batalUbahNomorSurat(idPermohonan: number) {
   nomorSurat[idPermohonan] = "";
   nomorSuratSedangDiubah.value = null;
+}
+function bukaKelola(item: Permohonan) {
+  permohonanDikelola.value = item;
+  tindakanModal.value = item.status === "DIPROSES" ? "SELESAI" : "DIPROSES";
+  nomorSurat[item.idPermohonan] = item.nomorSurat ?? "";
+  gagal.value = "";
+}
+function tutupKelola() {
+  if (diproses.value) return;
+  permohonanDikelola.value = null;
+  gagal.value = "";
+}
+async function simpanTindakanModal() {
+  const item = permohonanDikelola.value;
+  if (!item) return;
+  gagal.value = "";
+  if (tindakanModal.value === "SELESAI") {
+    await unggahDanSelesaikan(item);
+  } else if (tindakanModal.value === "DIBATALKAN") {
+    await batalkan(item);
+  } else {
+    await tindakLanjuti(item, tindakanModal.value);
+  }
+  if (!gagal.value) permohonanDikelola.value = null;
 }
 async function arsipkan(item: Permohonan) {
   if (
@@ -386,64 +413,10 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                   <span v-else class="text-secondary">—</span>
                 </td>
                 <td class="action-cell">
-                  <template
-                    v-if="['DIAJUKAN', 'PERLU_PERBAIKAN', 'DIPROSES'].includes(item.status)"
-                    ><label
-                      class="visually-hidden"
-                      :for="`catatan-${item.idPermohonan}`"
-                      >Catatan admin</label
-                    ><textarea
-                      :id="`catatan-${item.idPermohonan}`"
-                      v-model="item.catatanAdmin"
-                      class="form-control form-control-sm mb-2"
-                      rows="2"
-                      placeholder="Catatan untuk jemaat (wajib bila perlu perbaikan/ditolak)"
-                    ></textarea>
-                    <div class="d-flex flex-wrap gap-1">
-                      <button
-                        class="btn btn-sm btn-warning"
-                        :disabled="diproses === item.idPermohonan"
-                        @click="tindakLanjuti(item, 'PERLU_PERBAIKAN')"
-                      >
-                        Minta perbaikan</button
-                      ><button
-                        class="btn btn-sm btn-gkii-primary"
-                        :disabled="diproses === item.idPermohonan"
-                        @click="tindakLanjuti(item, 'DIPROSES')"
-                      >
-                        Proses</button
-                      ><button
-                        class="btn btn-sm btn-danger"
-                        :disabled="diproses === item.idPermohonan"
-                        @click="tindakLanjuti(item, 'DITOLAK')"
-                      >
-                        Tolak
-                      </button>
-                      <button
-                        class="btn btn-sm btn-batalkan"
-                        :disabled="diproses === item.idPermohonan"
-                        @click="batalkan(item)"
-                      >
-                        Batalkan
-                      </button>
-                    </div>
-                    <div v-if="item.status === 'DIPROSES'" class="mt-3">
-                      <label class="form-label small"
-                        >PDF surat final (maks. 10 MB)</label
-                      ><input
-                        class="form-control form-control-sm mb-2"
-                        type="file"
-                        accept="application/pdf"
-                        @change="pilihPdf(item.idPermohonan, $event)"
-                      /><button
-                        class="btn btn-sm btn-gkii-primary"
-                        :disabled="diproses === item.idPermohonan"
-                        @click="unggahDanSelesaikan(item)"
-                      >
-                        Unggah PDF &amp; selesaikan
-                      </button>
-                    </div></template
-                  ><template v-else-if="item.status === 'SELESAI'">
+                  <template v-if="['DIAJUKAN', 'PERLU_PERBAIKAN', 'DIPROSES'].includes(item.status)">
+                    <button class="btn btn-sm btn-gkii-primary kelola-button" :disabled="diproses === item.idPermohonan" @click="bukaKelola(item)">Kelola <span aria-hidden="true">▾</span></button>
+                  </template>
+                  <template v-else-if="item.status === 'SELESAI'">
                     <div class="document-action">
                       <span class="text-success fw-semibold">PDF siap diunduh jemaat</span>
                       <button v-if="item.riwayat.length" class="btn btn-sm btn-link btn-detail" type="button" :aria-label="`Lihat riwayat ${item.tujuan}`" @click="riwayatTerbuka = item.idPermohonan">⌄</button>
@@ -517,6 +490,44 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
         Belum ada permohonan surat.
       </div>
     </section>
+    <div v-if="permohonanDikelola" class="kelola-overlay" @click.self="tutupKelola">
+      <section class="kelola-dialog" aria-modal="true" role="dialog" aria-labelledby="judul-kelola-surat">
+        <div class="kelola-heading">
+          <div>
+            <p class="riwayat-label">TINDAK LANJUT ADMIN</p>
+            <h2 id="judul-kelola-surat">Kelola permohonan surat</h2>
+            <p class="text-secondary mb-0">{{ permohonanDikelola.namaLengkap }} · {{ permohonanDikelola.tujuan }}</p>
+          </div>
+          <button class="btn btn-sm btn-secondary" type="button" :disabled="Boolean(diproses)" @click="tutupKelola">Tutup</button>
+        </div>
+        <form @submit.prevent="simpanTindakanModal">
+          <label class="form-label" for="tindakan-surat">Tindakan</label>
+          <select id="tindakan-surat" v-model="tindakanModal" class="form-select mb-3" :disabled="Boolean(diproses)">
+            <option v-if="permohonanDikelola.status !== 'DIPROSES'" value="DIPROSES">Proses permohonan</option>
+            <option v-if="permohonanDikelola.status === 'DIPROSES'" value="SELESAI">Unggah PDF dan selesaikan</option>
+            <option value="PERLU_PERBAIKAN">Minta perbaikan</option>
+            <option value="DITOLAK">Tolak permohonan</option>
+            <option value="DIBATALKAN">Batalkan permohonan</option>
+          </select>
+          <template v-if="tindakanModal === 'SELESAI'">
+            <label class="form-label" :for="`nomor-modal-${permohonanDikelola.idPermohonan}`">Nomor surat</label>
+            <input :id="`nomor-modal-${permohonanDikelola.idPermohonan}`" v-model="nomorSurat[permohonanDikelola.idPermohonan]" class="form-control mb-3" maxlength="100" placeholder="Contoh: 012/GKII-JJR/XII/2026" :disabled="Boolean(diproses)" />
+            <label class="form-label" :for="`pdf-modal-${permohonanDikelola.idPermohonan}`">PDF surat final <span class="text-secondary">(maks. 10 MB)</span></label>
+            <input :id="`pdf-modal-${permohonanDikelola.idPermohonan}`" class="form-control" type="file" accept="application/pdf" :disabled="Boolean(diproses)" @change="pilihPdf(permohonanDikelola.idPermohonan, $event)" />
+          </template>
+          <template v-else>
+            <label class="form-label" :for="`catatan-modal-${permohonanDikelola.idPermohonan}`">Catatan untuk jemaat <span v-if="['PERLU_PERBAIKAN', 'DITOLAK', 'DIBATALKAN'].includes(tindakanModal)" class="text-danger">(wajib)</span></label>
+            <textarea :id="`catatan-modal-${permohonanDikelola.idPermohonan}`" v-model="permohonanDikelola.catatanAdmin" class="form-control" rows="4" placeholder="Tulis catatan atau alasan untuk jemaat" :required="['PERLU_PERBAIKAN', 'DITOLAK', 'DIBATALKAN'].includes(tindakanModal)" :disabled="Boolean(diproses)"></textarea>
+          </template>
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <button class="btn btn-secondary" type="button" :disabled="Boolean(diproses)" @click="tutupKelola">Batal</button>
+            <button class="btn" :class="tindakanModal === 'PERLU_PERBAIKAN' ? 'btn-warning' : tindakanModal === 'DITOLAK' ? 'btn-danger' : tindakanModal === 'DIBATALKAN' ? 'btn-batalkan' : 'btn-gkii-primary'" type="submit" :disabled="Boolean(diproses)">
+              {{ diproses ? 'Menyimpan…' : tindakanModal === 'SELESAI' ? 'Unggah PDF & selesaikan' : tindakanModal === 'PERLU_PERBAIKAN' ? 'Kirim permintaan perbaikan' : tindakanModal === 'DITOLAK' ? 'Tolak permohonan' : tindakanModal === 'DIBATALKAN' ? 'Batalkan permohonan' : 'Proses permohonan' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
   </div>
 </template>
 
@@ -575,7 +586,10 @@ th {
   padding: 0.35rem 0.65rem;
 }
 .action-cell {
-  min-width: 16rem;
+  min-width: 12rem;
+}
+.kelola-button {
+  min-width: 6.8rem;
 }
 .nomor-surat-cell {
   min-width: 13rem;
@@ -613,6 +627,35 @@ th {
   --bs-btn-hover-border-color: #7e2933;
   --bs-btn-active-bg: #69212a;
   --bs-btn-active-border-color: #69212a;
+}
+.kelola-overlay {
+  align-items: center;
+  background: rgb(8 31 24 / 45%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 1rem;
+  position: fixed;
+  z-index: 1110;
+}
+.kelola-dialog {
+  background: var(--gkii-surface);
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 22%);
+  max-width: 38rem;
+  padding: 1.5rem;
+  width: 100%;
+}
+.kelola-heading {
+  align-items: flex-start;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+.kelola-heading h2 {
+  color: var(--gkii-green-900);
+  font-size: 1.2rem;
+  margin: 0 0 0.35rem;
 }
 .riwayat-overlay {
   align-items: center;
