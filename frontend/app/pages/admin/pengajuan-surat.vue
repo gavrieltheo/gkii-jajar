@@ -45,6 +45,19 @@ const pesan = ref("");
 const gagal = ref("");
 const filePdf = reactive<Record<number, File | null>>({});
 const riwayatTerbuka = ref<number | null>(null);
+const kataKunci = ref("");
+const statusDipilih = ref<Status | "">("");
+const daftarTersaring = computed(() => {
+  const pencarian = kataKunci.value.trim().toLocaleLowerCase("id-ID");
+  return (permohonan.value ?? []).filter((item) => {
+    const cocokStatus =
+      !statusDipilih.value || item.status === statusDipilih.value;
+    const teks = `${item.namaLengkap} ${item.tujuan}`.toLocaleLowerCase(
+      "id-ID",
+    );
+    return cocokStatus && (!pencarian || teks.includes(pencarian));
+  });
+});
 function labelStatus(status: Status) {
   return {
     DIAJUKAN: "Diajukan",
@@ -158,6 +171,36 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
         Data pengajuan belum dapat dimuat.
       </div>
       <div v-else-if="permohonan?.length" class="table-responsive">
+        <div class="filter-bar">
+          <label class="visually-hidden" for="cari-permohonan"
+            >Cari pengajuan</label
+          >
+          <input
+            id="cari-permohonan"
+            v-model="kataKunci"
+            class="form-control"
+            placeholder="Cari nama jemaat atau tujuan surat"
+          />
+          <label class="visually-hidden" for="filter-status"
+            >Filter status</label
+          >
+          <select
+            id="filter-status"
+            v-model="statusDipilih"
+            class="form-select"
+          >
+            <option value="">Semua status</option>
+            <option value="DIAJUKAN">Diajukan</option>
+            <option value="PERLU_PERBAIKAN">Perlu perbaikan</option>
+            <option value="DIPROSES">Diproses</option>
+            <option value="SELESAI">Selesai</option>
+            <option value="DITOLAK">Ditolak</option>
+          </select>
+          <span class="filter-count"
+            >{{ daftarTersaring.length }} dari
+            {{ permohonan.length }} pengajuan</span
+          >
+        </div>
         <table class="table align-middle mb-0">
           <thead>
             <tr>
@@ -169,7 +212,12 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
             </tr>
           </thead>
           <tbody>
-            <template v-for="item in permohonan" :key="item.idPermohonan">
+            <tr v-if="!daftarTersaring.length">
+              <td colspan="5" class="empty-filter">
+                Tidak ada pengajuan yang sesuai filter.
+              </td>
+            </tr>
+            <template v-for="item in daftarTersaring" :key="item.idPermohonan">
               <tr>
                 <td class="fw-semibold">{{ item.namaLengkap }}</td>
                 <td>
@@ -337,6 +385,23 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
   border: 1px solid var(--gkii-border);
   box-shadow: 0 0.5rem 1.5rem rgb(18 63 50 / 6%);
 }
+.filter-bar {
+  align-items: center;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(15rem, 1fr) minmax(11rem, 13rem) auto;
+  padding: 1rem;
+}
+.filter-count {
+  color: var(--bs-secondary-color);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.empty-filter {
+  color: var(--bs-secondary-color);
+  padding: 2rem !important;
+  text-align: center;
+}
 th {
   background: var(--gkii-cream);
   color: var(--gkii-green-900);
@@ -446,6 +511,12 @@ th {
   .page-heading {
     align-items: stretch;
     flex-direction: column;
+  }
+  .filter-bar {
+    grid-template-columns: 1fr;
+  }
+  .filter-count {
+    white-space: normal;
   }
 }
 </style>
