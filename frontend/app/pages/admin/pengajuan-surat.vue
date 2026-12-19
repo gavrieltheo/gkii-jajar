@@ -1,6 +1,11 @@
 <script setup lang="ts">
 type Status =
-  "DIAJUKAN" | "PERLU_PERBAIKAN" | "DIPROSES" | "SELESAI" | "DITOLAK";
+  | "DIAJUKAN"
+  | "PERLU_PERBAIKAN"
+  | "DIPROSES"
+  | "SELESAI"
+  | "DITOLAK"
+  | "DIBATALKAN";
 type Tindakan = Extract<Status, "PERLU_PERBAIKAN" | "DIPROSES" | "DITOLAK">;
 type Riwayat = {
   idRiwayat: number;
@@ -67,6 +72,7 @@ function labelStatus(status: Status) {
     DIPROSES: "Diproses",
     SELESAI: "Selesai",
     DITOLAK: "Ditolak",
+    DIBATALKAN: "Dibatalkan",
   }[status];
 }
 function labelAksi(aksi: string) {
@@ -78,6 +84,8 @@ function labelAksi(aksi: string) {
       DIPROSES: "Permohonan diproses",
       DITOLAK: "Permohonan ditolak",
       SELESAI: "Surat selesai",
+      DIBATALKAN: "Permohonan dibatalkan",
+      NOMOR_SURAT_DIUBAH: "Nomor surat diperbarui",
       MIGRASI: "Riwayat mulai dicatat",
     }[aksi] ?? aksi
   );
@@ -104,6 +112,57 @@ async function tindakLanjuti(item: Permohonan, status: Tindakan) {
     gagal.value =
       (caught as { data?: { message?: string } }).data?.message ??
       "Tindakan belum dapat disimpan.";
+  } finally {
+    diproses.value = null;
+  }
+}
+async function batalkan(item: Permohonan) {
+  if (!item.catatanAdmin?.trim()) {
+    gagal.value = "Alasan pembatalan wajib diisi.";
+    return;
+  }
+  if (!window.confirm("Batalkan permohonan ini? Riwayatnya tetap tersimpan."))
+    return;
+  diproses.value = item.idPermohonan;
+  pesan.value = "";
+  gagal.value = "";
+  try {
+    await apiFetch(`/admin/surat-permohonan/${item.idPermohonan}/batalkan`, {
+      method: "PUT",
+      headers: authorization.value,
+      body: { catatanAdmin: item.catatanAdmin },
+    });
+    pesan.value = "Permohonan dibatalkan dan tetap tersimpan di riwayat.";
+    await refresh();
+  } catch (caught: unknown) {
+    gagal.value =
+      (caught as { data?: { message?: string } }).data?.message ??
+      "Permohonan belum dapat dibatalkan.";
+  } finally {
+    diproses.value = null;
+  }
+}
+async function simpanNomorSurat(item: Permohonan) {
+  const nomor = nomorSurat[item.idPermohonan]?.trim();
+  if (!nomor) {
+    gagal.value = "Nomor surat wajib diisi.";
+    return;
+  }
+  diproses.value = item.idPermohonan;
+  pesan.value = "";
+  gagal.value = "";
+  try {
+    await apiFetch(`/admin/surat-permohonan/${item.idPermohonan}/nomor-surat`, {
+      method: "PUT",
+      headers: authorization.value,
+      body: { nomorSurat: nomor },
+    });
+    pesan.value = "Nomor surat berhasil disimpan.";
+    await refresh();
+  } catch (caught: unknown) {
+    gagal.value =
+      (caught as { data?: { message?: string } }).data?.message ??
+      "Nomor surat belum dapat disimpan.";
   } finally {
     diproses.value = null;
   }
@@ -207,6 +266,7 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
             <option value="DIPROSES">Diproses</option>
             <option value="SELESAI">Selesai</option>
             <option value="DITOLAK">Ditolak</option>
+            <option value="DIBATALKAN">Dibatalkan</option>
           </select>
           <span class="filter-count"
             >{{ daftarTersaring.length }} dari
@@ -267,7 +327,10 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                 </td>
                 <td>{{ item.catatanPemohon || "—" }}</td>
                 <td class="action-cell">
-                  <template v-if="item.status !== 'SELESAI'"
+                  <template
+                    v-if="
+                      item.status !== 'SELESAI' && item.status !== 'DIBATALKAN'
+                    "
                     ><label
                       class="visually-hidden"
                       :for="`catatan-${item.idPermohonan}`"
@@ -299,6 +362,13 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                       >
                         Tolak
                       </button>
+                      <button
+                        class="btn btn-sm btn-danger"
+                        :disabled="diproses === item.idPermohonan"
+                        @click="batalkan(item)"
+                      >
+                        Batalkan
+                      </button>
                     </div>
                     <div v-if="item.status === 'DIPROSES'" class="mt-3">
                       <label
@@ -328,12 +398,40 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
                         Unggah PDF &amp; selesaikan
                       </button>
                     </div></template
-                  ><span v-else class="text-success fw-semibold"
-                    >PDF siap diunduh jemaat<span
+                  ><template v-else-if="item.status === 'SELESAI'">
+                    <span class="text-success fw-semibold"
+                      >PDF siap diunduh jemaat</span
+                    >
+                    <label
+                      class="form-label small d-block mt-2"
+                      :for="`nomor-surat-selesai-${item.idPermohonan}`"
+                      >Nomor surat</label
+                    >
+                    <div class="d-flex gap-2">
+                      <input
+                        :id="`nomor-surat-selesai-${item.idPermohonan}`"
+                        v-model="nomorSurat[item.idPermohonan]"
+                        class="form-control form-control-sm"
+                        maxlength="100"
+                        :placeholder="
+                          item.nomorSurat || 'Contoh: 012/GKII-JJR/XII/2026'
+                        "
+                      />
+                      <button
+                        class="btn btn-sm btn-outline-gkii text-nowrap"
+                        :disabled="diproses === item.idPermohonan"
+                        @click="simpanNomorSurat(item)"
+                      >
+                        Simpan
+                      </button>
+                    </div>
+                    <small
                       v-if="item.nomorSurat"
-                      class="d-block small fw-normal text-secondary"
-                      >{{ item.nomorSurat }}</span
-                    ></span
+                      class="d-block mt-1 text-secondary"
+                      >Tersimpan: {{ item.nomorSurat }}</small
+                    > </template
+                  ><span v-else class="text-secondary fw-semibold"
+                    >Permohonan dibatalkan</span
                   >
                 </td>
               </tr>

@@ -1,8 +1,8 @@
 import { pool } from '../../database/pool.js';
 import type { PoolClient } from 'pg';
 
-export type StatusPermohonan = 'DIAJUKAN' | 'PERLU_PERBAIKAN' | 'DIPROSES' | 'SELESAI' | 'DITOLAK';
-type AksiRiwayat = 'DIAJUKAN' | 'DIPERBAIKI' | 'PERLU_PERBAIKAN' | 'DIPROSES' | 'DITOLAK' | 'SELESAI' | 'MIGRASI';
+export type StatusPermohonan = 'DIAJUKAN' | 'PERLU_PERBAIKAN' | 'DIPROSES' | 'SELESAI' | 'DITOLAK' | 'DIBATALKAN';
+type AksiRiwayat = 'DIAJUKAN' | 'DIPERBAIKI' | 'PERLU_PERBAIKAN' | 'DIPROSES' | 'DITOLAK' | 'SELESAI' | 'DIBATALKAN' | 'NOMOR_SURAT_DIUBAH' | 'MIGRASI';
 export type RiwayatPermohonan = { idRiwayat: number; aksi: AksiRiwayat; status: StatusPermohonan; catatan: string | null; pelaku: string | null; createdAt: Date };
 export type SuratPermohonan = { idPermohonan: number; idJemaat: number; namaLengkap: string; jenisSurat: 'KETERANGAN_JEMAAT'; tujuan: string; tanggalDibutuhkan: string | null; catatanPemohon: string | null; status: StatusPermohonan; catatanAdmin: string | null; nomorSurat: string | null; dokumenTersedia: boolean; createdAt: Date; riwayat: RiwayatPermohonan[] };
 
@@ -126,6 +126,34 @@ export async function selesaikanPermohonanDenganDokumen(idPermohonan: number, do
   });
   if (!diperbarui) return null;
   return ambilPermohonan(idPermohonan);
+}
+
+export async function ubahNomorSurat(idPermohonan: number, nomorSurat: string, idAdmin: number): Promise<SuratPermohonan | null> {
+  const diperbarui = await dalamTransaksi(async (client) => {
+    const result = await client.query<{ idPermohonan: number }>(
+      `UPDATE surat_permohonan SET nomor_surat = $2, updated_at = CURRENT_TIMESTAMP
+       WHERE id_permohonan = $1 AND status = 'SELESAI' RETURNING id_permohonan AS "idPermohonan"`,
+      [idPermohonan, nomorSurat]
+    );
+    if (!result.rows[0]) return false;
+    await catatRiwayat(client, idPermohonan, 'NOMOR_SURAT_DIUBAH', 'SELESAI', `Nomor surat ditetapkan atau diperbarui menjadi ${nomorSurat}.`, idAdmin);
+    return true;
+  });
+  return diperbarui ? ambilPermohonan(idPermohonan) : null;
+}
+
+export async function batalkanPermohonan(idPermohonan: number, catatanAdmin: string, idAdmin: number): Promise<SuratPermohonan | null> {
+  const diperbarui = await dalamTransaksi(async (client) => {
+    const result = await client.query<{ idPermohonan: number }>(
+      `UPDATE surat_permohonan SET status = 'DIBATALKAN', catatan_admin = $2, diproses_oleh = $3, diproses_pada = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+       WHERE id_permohonan = $1 AND status NOT IN ('SELESAI', 'DIBATALKAN') RETURNING id_permohonan AS "idPermohonan"`,
+      [idPermohonan, catatanAdmin, idAdmin]
+    );
+    if (!result.rows[0]) return false;
+    await catatRiwayat(client, idPermohonan, 'DIBATALKAN', 'DIBATALKAN', catatanAdmin, idAdmin);
+    return true;
+  });
+  return diperbarui ? ambilPermohonan(idPermohonan) : null;
 }
 
 export async function getDokumenPathUntukJemaat(idPermohonan: number, idJemaat: number): Promise<string | null> {

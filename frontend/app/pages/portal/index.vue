@@ -1,6 +1,11 @@
 <script setup lang="ts">
 type Status =
-  "DIAJUKAN" | "PERLU_PERBAIKAN" | "DIPROSES" | "SELESAI" | "DITOLAK";
+  | "DIAJUKAN"
+  | "PERLU_PERBAIKAN"
+  | "DIPROSES"
+  | "SELESAI"
+  | "DITOLAK"
+  | "DIBATALKAN";
 type Riwayat = {
   idRiwayat: number;
   aksi: string;
@@ -56,6 +61,7 @@ function label(status: Status) {
     DIPROSES: "Diproses",
     SELESAI: "Selesai",
     DITOLAK: "Ditolak",
+    DIBATALKAN: "Dibatalkan",
   }[status];
 }
 function labelAksi(aksi: string) {
@@ -67,6 +73,8 @@ function labelAksi(aksi: string) {
       DIPROSES: "Permohonan diproses",
       DITOLAK: "Permohonan ditolak",
       SELESAI: "Surat selesai",
+      DIBATALKAN: "Permohonan dibatalkan",
+      NOMOR_SURAT_DIUBAH: "Nomor surat diperbarui",
       MIGRASI: "Riwayat mulai dicatat",
     }[aksi] ?? aksi
   );
