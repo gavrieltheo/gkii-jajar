@@ -47,6 +47,12 @@ const {
         headers: authorization.value,
       })
     ).data,
+  {
+    // Token admin dibaca dari cookie browser. Memuat di browser memastikan
+    // Authorization selalu tersedia sesudah halaman di-refresh.
+    server: false,
+    default: () => [],
+  },
 );
 const diproses = ref<number | null>(null);
 const pesan = ref("");

@@ -45,7 +45,12 @@ const revisi = reactive({
 });
 const mengirimRevisi = ref(false);
 const riwayatTerbuka = ref<number | null>(null);
-const { data: daftar, refresh } = await useAsyncData(
+const {
+  data: daftar,
+  pending: sedangMemuat,
+  error: gagalMemuat,
+  refresh,
+} = await useAsyncData(
   "permohonan-saya",
   async () =>
     (
@@ -53,6 +58,12 @@ const { data: daftar, refresh } = await useAsyncData(
         headers: headers.value,
       })
     ).data,
+  {
+    // Token disimpan di cookie browser setelah login Google. Jangan memuat
+    // data saat SSR karena request server tidak membawa token browser itu.
+    server: false,
+    default: () => [],
+  },
 );
 function label(status: Status) {
   return {
@@ -229,7 +240,16 @@ useHead({ title: "Portal Jemaat | GKII Jajar Solo" });
       </section>
       <section class="panel">
         <h2>Permohonan saya</h2>
-        <div v-if="daftar?.length" class="table-responsive">
+        <p v-if="sedangMemuat" class="text-secondary mb-0" aria-live="polite">
+          Memuat permohonan…
+        </p>
+        <div v-else-if="gagalMemuat" class="alert alert-danger mb-0" role="alert">
+          Permohonan belum dapat dimuat. Periksa koneksi lalu coba lagi.
+          <button class="btn btn-sm btn-outline-danger ms-2" type="button" @click="refresh()">
+            Coba lagi
+          </button>
+        </div>
+        <div v-else-if="daftar?.length" class="table-responsive">
           <table class="table align-middle">
             <thead>
               <tr>
