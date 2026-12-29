@@ -2,7 +2,7 @@
 type JenisKeuangan = 'PEMASUKAN' | 'PENGELUARAN'
 type Keuangan = { idKeuangan: number; idPersembahan: number | null; jenis: JenisKeuangan; sumber: string; tanggal: string; jumlah: string; keterangan: string | null }
 type Persembahan = { idPersembahan: number; namaKategori: string; tanggal: string; nominal: string }
-type FormKeuangan = { idPersembahan: number | null; jenis: JenisKeuangan; sumber: string; tanggal: string; jumlah: string; keterangan: string }
+type FormKeuangan = { idPersembahan: number | null; jenis: JenisKeuangan; sumber: string; tanggal: string; jumlah: string | number; keterangan: string }
 type NamaField = keyof FormKeuangan
 
 const { apiFetch } = useApi()
@@ -44,7 +44,7 @@ function validasiField(field: NamaField) {
     if (form.idPersembahan && form.jenis !== 'PEMASUKAN') { kesalahanForm.idPersembahan = 'Persembahan hanya dapat dicatat sebagai pemasukan.'; return false }
     kesalahanForm.idPersembahan = ''; return true
   }
-  const nilai = typeof form[field] === 'string' ? form[field].trim() : ''
+  const nilai = String(form[field] ?? '').trim()
   if (field === 'sumber' && !nilai) { kesalahanForm.sumber = 'Sumber transaksi wajib diisi.'; return false }
   if (field === 'tanggal' && !nilai) { kesalahanForm.tanggal = 'Tanggal transaksi wajib diisi.'; return false }
   if (field === 'jumlah' && (!/^\d+(\.\d{1,2})?$/.test(nilai) || Number(nilai) <= 0)) { kesalahanForm.jumlah = 'Jumlah harus lebih dari 0, maksimal dua desimal.'; return false }
@@ -59,7 +59,7 @@ async function simpanKeuangan() {
   pesanError.value = ''; pesanSukses.value = ''
   if (!validasiForm()) { pesanError.value = 'Periksa kembali data transaksi yang wajib diisi.'; await nextTick(); ringkasanError.value?.focus(); return }
   sedangMenyimpan.value = true
-  const body = { idPersembahan: form.idPersembahan, jenis: form.jenis, sumber: form.sumber.trim(), tanggal: form.tanggal, jumlah: form.jumlah.trim(), keterangan: form.keterangan.trim() || null }
+  const body = { idPersembahan: form.idPersembahan, jenis: form.jenis, sumber: form.sumber.trim(), tanggal: form.tanggal, jumlah: String(form.jumlah).trim(), keterangan: form.keterangan.trim() || null }
   try {
     if (modeEdit.value && idKeuanganDiedit.value) { await apiFetch<Keuangan>(`/keuangan/${idKeuanganDiedit.value}`, { method: 'PUT', headers: authorization.value, body }); pesanSukses.value = 'Transaksi keuangan berhasil diperbarui.' }
     else { await apiFetch<Keuangan>('/keuangan', { method: 'POST', headers: authorization.value, body }); pesanSukses.value = 'Transaksi keuangan berhasil dicatat.' }

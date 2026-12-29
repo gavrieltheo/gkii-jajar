@@ -99,7 +99,9 @@ export async function tindakLanjutiPermohonan(idPermohonan: number, status: Extr
     const result = await client.query<{ idPermohonan: number }>(
       `UPDATE surat_permohonan
        SET status = $2, catatan_admin = $3, diproses_oleh = $4, diproses_pada = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-       WHERE id_permohonan = $1 AND status <> 'SELESAI'
+       WHERE id_permohonan = $1
+         AND status IN ('DIAJUKAN', 'PERLU_PERBAIKAN', 'DIPROSES')
+         AND diarsipkan_at IS NULL
        RETURNING id_permohonan AS "idPermohonan"`,
       [idPermohonan, status, catatanAdmin, idAdmin]
     );

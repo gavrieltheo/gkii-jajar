@@ -16,7 +16,7 @@ type Persembahan = {
 type FormPersembahan = {
   idKategori: number | null
   tanggal: string
-  nominal: string
+  nominal: string | number
   keterangan: string
 }
 
@@ -103,7 +103,7 @@ function validasiField(field: NamaField) {
     return !kesalahanForm.idKategori
   }
 
-  const nilai = typeof form[field] === 'string' ? form[field].trim() : ''
+  const nilai = String(form[field] ?? '').trim()
 
   if (field === 'tanggal' && !nilai) {
     kesalahanForm.tanggal = 'Tanggal persembahan wajib diisi.'
@@ -170,7 +170,7 @@ async function simpanPersembahan() {
   const body = {
     idKategori: form.idKategori,
     tanggal: form.tanggal,
-    nominal: form.nominal.trim(),
+    nominal: String(form.nominal).trim(),
     keterangan: form.keterangan.trim() || null
   }
 
