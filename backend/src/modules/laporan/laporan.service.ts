@@ -1,4 +1,5 @@
 import { pool } from '../../database/pool.js';
+import { sinkronkanPemasukanPersembahan } from '../persembahan/persembahan.service.js';
 
 export type RingkasanKeuangan = {
   totalPemasukan: string;
@@ -24,6 +25,7 @@ export async function getLaporanKeuangan(
   tanggalMulai: string | null,
   tanggalSelesai: string | null
 ): Promise<LaporanKeuangan> {
+  await sinkronkanPemasukanPersembahan();
   const ringkasanResult = await pool.query<RingkasanKeuangan>(
     `
       SELECT

@@ -46,10 +46,14 @@ function normalizeJumlah(value: unknown): string {
 
     text = String(value);
   } else if (typeof value === 'string') {
-    text = value.trim();
+    text = value.trim().replace(/\s/g, '');
   } else {
     throw new Error('jumlah harus berupa angka atau teks angka.');
   }
+
+  text = text.includes(',') && text.includes('.')
+    ? text.replace(/\./g, '').replace(',', '.')
+    : text.replace(',', '.');
 
   if (!/^\d+(\.\d{1,2})?$/.test(text)) {
     throw new Error('jumlah maksimal memiliki dua angka desimal.');

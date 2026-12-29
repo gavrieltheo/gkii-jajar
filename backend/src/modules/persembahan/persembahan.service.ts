@@ -71,6 +71,24 @@ async function sinkronkanPemasukan(client: PoolClient, idPersembahan: number, in
   );
 }
 
+export async function sinkronkanPemasukanPersembahan(): Promise<void> {
+  await pool.query(`
+    INSERT INTO keuangan (id_persembahan, jenis, sumber, tanggal, jumlah, keterangan)
+    SELECT
+      p.id_persembahan,
+      'PEMASUKAN',
+      CONCAT('Persembahan - ', k.nama_kategori),
+      p.tanggal,
+      p.nominal,
+      p.keterangan
+    FROM persembahan p
+    INNER JOIN kategori_persembahan k ON k.id_kategori = p.id_kategori
+    WHERE NOT EXISTS (
+      SELECT 1 FROM keuangan x WHERE x.id_persembahan = p.id_persembahan
+    )
+  `);
+}
+
 export async function getAllPersembahan(
   search = ''
 ): Promise<Persembahan[]> {

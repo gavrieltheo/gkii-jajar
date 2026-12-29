@@ -100,6 +100,13 @@ function formatRupiah(nominal: string) {
   }).format(Number(nominal))
 }
 
+function normalisasiNominal(value: string | number) {
+  const text = String(value ?? '').trim().replace(/\s/g, '')
+  return text.includes(',') && text.includes('.')
+    ? text.replace(/\./g, '').replace(',', '.')
+    : text.replace(',', '.')
+}
+
 function bersihkanKesalahan() {
   for (const field of Object.keys(kesalahanForm) as NamaField[]) {
     kesalahanForm[field] = ''
@@ -114,7 +121,9 @@ function validasiField(field: NamaField) {
     return !kesalahanForm.idKategori
   }
 
-  const nilai = String(form[field] ?? '').trim()
+  const nilai = field === 'nominal'
+    ? normalisasiNominal(form.nominal)
+    : String(form[field] ?? '').trim()
 
   if (field === 'tanggal' && !nilai) {
     kesalahanForm.tanggal = 'Tanggal persembahan wajib diisi.'
@@ -181,7 +190,7 @@ async function simpanPersembahan() {
   const body = {
     idKategori: form.idKategori,
     tanggal: form.tanggal,
-    nominal: String(form.nominal).trim(),
+    nominal: normalisasiNominal(form.nominal),
     keterangan: form.keterangan.trim() || null
   }
 
@@ -279,7 +288,7 @@ definePageMeta({ layout: 'admin', middleware: ['admin'] })
           <div class="row g-3">
             <div class="col-12"><label for="idKategori" class="form-label">Kategori persembahan</label><select id="idKategori" v-model.number="form.idKategori" class="form-select" :class="{ 'is-invalid': kesalahanForm.idKategori }" aria-describedby="errorKategori" @blur="validasiField('idKategori')"><option :value="null" disabled>Pilih kategori</option><option v-for="kategori in daftarKategori" :key="kategori.idKategori" :value="kategori.idKategori">{{ kategori.namaKategori }}</option></select><div id="errorKategori" class="invalid-feedback">{{ kesalahanForm.idKategori }}</div></div>
             <div class="col-md-6"><label for="tanggal" class="form-label">Tanggal</label><input id="tanggal" v-model="form.tanggal" type="date" class="form-control" :class="{ 'is-invalid': kesalahanForm.tanggal }" aria-describedby="errorTanggal" @blur="validasiField('tanggal')"><div id="errorTanggal" class="invalid-feedback">{{ kesalahanForm.tanggal }}</div></div>
-            <div class="col-md-6"><label for="nominal" class="form-label">Nominal</label><div class="input-group"><span class="input-group-text">Rp</span><input id="nominal" v-model="form.nominal" type="number" min="0.01" step="0.01" inputmode="decimal" class="form-control" :class="{ 'is-invalid': kesalahanForm.nominal }" aria-describedby="errorNominal" @blur="validasiField('nominal')"></div><div id="errorNominal" class="invalid-feedback d-block" :class="{ invisible: !kesalahanForm.nominal }">{{ kesalahanForm.nominal || 'Valid' }}</div></div>
+            <div class="col-md-6"><label for="nominal" class="form-label">Nominal</label><div class="input-group"><span class="input-group-text">Rp</span><input id="nominal" v-model="form.nominal" type="text" inputmode="decimal" placeholder="1000,5" class="form-control" :class="{ 'is-invalid': kesalahanForm.nominal }" aria-describedby="errorNominal" @blur="validasiField('nominal')"></div><div id="errorNominal" class="invalid-feedback d-block" :class="{ invisible: !kesalahanForm.nominal }">{{ kesalahanForm.nominal || 'Valid' }}</div></div>
             <div class="col-12"><label for="keterangan" class="form-label">Keterangan <span class="text-secondary">(opsional)</span></label><textarea id="keterangan" v-model="form.keterangan" class="form-control" rows="4"></textarea></div>
           </div>
           <div class="d-flex justify-content-end gap-2 mt-4"><button type="button" class="btn btn-outline-gkii" :disabled="sedangMenyimpan" @click="tutupForm">Batal</button><button type="submit" class="btn btn-gkii-primary" :disabled="sedangMenyimpan">{{ sedangMenyimpan ? 'Menyimpan...' : modeEdit ? 'Simpan Perubahan' : 'Simpan Persembahan' }}</button></div>

@@ -1,4 +1,5 @@
 import { pool } from '../../database/pool.js';
+import { sinkronkanPemasukanPersembahan } from '../persembahan/persembahan.service.js';
 
 export type JenisKeuangan = 'PEMASUKAN' | 'PENGELUARAN';
 
@@ -26,6 +27,7 @@ export type KeuanganInput = {
 export async function getAllKeuangan(
   search = ''
 ): Promise<Keuangan[]> {
+  await sinkronkanPemasukanPersembahan();
   const result = await pool.query<Keuangan>(
     `
       SELECT
