@@ -86,17 +86,7 @@ function readKeuanganInput(body: unknown): KeuanganInput {
   let idPersembahan: number | null = null;
 
   if (data.idPersembahan !== undefined && data.idPersembahan !== null) {
-    if (
-      typeof data.idPersembahan !== 'number' ||
-      !Number.isInteger(data.idPersembahan) ||
-      data.idPersembahan <= 0
-    ) {
-      throw new Error(
-        'idPersembahan harus berupa bilangan bulat positif atau null.'
-      );
-    }
-
-    idPersembahan = data.idPersembahan;
+    throw new Error('Pemasukan dari persembahan dibuat otomatis dari halaman Persembahan.');
   }
 
   if (
@@ -108,12 +98,6 @@ function readKeuanganInput(body: unknown): KeuanganInput {
 
   const jenis: JenisKeuangan = data.jenis;
 
-  if (idPersembahan !== null && jenis !== 'PEMASUKAN') {
-    throw new Error(
-      'Transaksi yang terhubung persembahan harus berjenis PEMASUKAN.'
-    );
-  }
-
   if (typeof data.sumber !== 'string' || !data.sumber.trim()) {
     throw new Error('sumber wajib diisi.');
   }
@@ -123,7 +107,7 @@ function readKeuanganInput(body: unknown): KeuanganInput {
   }
 
   return {
-    idPersembahan,
+    idPersembahan: null,
     jenis,
     sumber: data.sumber.trim(),
     tanggal: data.tanggal,

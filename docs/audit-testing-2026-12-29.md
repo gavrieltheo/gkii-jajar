@@ -50,3 +50,11 @@ Hasil setelah perbaikan: **10/10 test frontend lulus**, termasuk dua reproduksi 
 Test frontend memakai Vue asli dan stub IO Nuxt/API. Test backend menjalankan SQL UPDATE/INSERT dan transaksi dari service pada SQLite in-memory, dengan query baca khusus PostgreSQL diganti stub. Matriks menguji enam status asal, dua kondisi arsip, dan tiga tindakan, ditambah tindakan tertunda setelah penolakan. Ini membuktikan batas perubahan status dan pencatatan riwayat dalam harness lokal, bukan integrasi PostgreSQL, konkurensi database produksi, atau HTTP/E2E.
 
 Dokumen `backend/docs/black-box-testing.md` tetap merupakan catatan pengujian terdahulu, bukan hasil pengujian live pada sesi ini.
+
+## Sinkronisasi persembahan dan kas
+
+Setiap `POST /api/persembahan` sekarang membuat satu transaksi `PEMASUKAN` terkait dalam transaksi database yang sama. `PUT` memperbarui transaksi tersebut, dan `DELETE` menghapus transaksi otomatis sebelum menghapus persembahan. Migrasi `010_sinkronkan_pemasukan_persembahan.sql` mengisi transaksi pemasukan yang belum ada untuk data lama.
+
+Halaman Persembahan menampilkan total pemasukan dan total per kategori. Halaman Keuangan menampilkan pemasukan otomatis sebagai baca-saja dan menyediakan form pengeluaran. Laporan tetap menggunakan tabel `keuangan` sebagai buku kas utama, sehingga saldo dihitung dari pemasukan otomatis dikurangi pengeluaran.
+
+Test tambahan `backend/tests/persembahan-sync.test.mjs` mencakup create, update kategori/nominal, dan delete beserta transaksi kas terkait.

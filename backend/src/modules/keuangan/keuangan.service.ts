@@ -125,7 +125,7 @@ export async function updateKeuangan(
         jumlah = $6,
         keterangan = $7,
         updated_at = CURRENT_TIMESTAMP
-      WHERE id_keuangan = $1
+      WHERE id_keuangan = $1 AND id_persembahan IS NULL
       RETURNING
         id_keuangan AS "idKeuangan",
         id_persembahan AS "idPersembahan",
@@ -155,7 +155,7 @@ export async function deleteKeuangan(
   idKeuangan: number
 ): Promise<boolean> {
   const result = await pool.query(
-    'DELETE FROM keuangan WHERE id_keuangan = $1',
+    'DELETE FROM keuangan WHERE id_keuangan = $1 AND id_persembahan IS NULL',
     [idKeuangan]
   );
 
