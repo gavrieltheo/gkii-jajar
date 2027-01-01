@@ -1,0 +1,489 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "GKII Jajar Solo Page Architecture",
+  "version": "1.1.0",
+  "scope": "Canonical product pages only. Portal login is included as a product entry page; admin login and redirect-only routes remain unchanged and are excluded.",
+  "globalRules": {
+    "preserveExistingFeatures": true,
+    "preserveRoutes": true,
+    "preserveApiContracts": true,
+    "preservePermissions": true,
+    "designSystem": "./design-system.json"
+  },
+  "navigation": {
+    "public": [
+      "/",
+      "/profil-gereja",
+      "/kegiatan",
+      "/jadwal-pelayanan",
+      "/informasi",
+      "/portal/login"
+    ],
+    "admin": [
+      "/admin/dashboard",
+      "/admin/keluarga",
+      "/admin/jemaat",
+      "/admin/akun-jemaat",
+      "/admin/kegiatan",
+      "/admin/jadwal-pelayanan",
+      "/admin/riwayat-pelayanan",
+      "/admin/kategori-persembahan",
+      "/admin/persembahan",
+      "/admin/keuangan",
+      "/admin/informasi-publik",
+      "/admin/pengajuan-surat",
+      "/admin/laporan-keuangan"
+    ]
+  },
+  "pages": [
+    {
+      "id": "public-home",
+      "route": "/",
+      "area": "public",
+      "title": "Beranda",
+      "purpose": "Memperkenalkan GKII Jajar dan mengarahkan pengunjung ke informasi utama.",
+      "sections": [
+        "site_header",
+        "hero_full_bleed",
+        "quick_links",
+        "church_introduction",
+        "services_numbered",
+        "documentation_highlights",
+        "latest_information",
+        "service_schedule_preview",
+        "location_contact",
+        "site_footer"
+      ],
+      "primaryAction": "Lihat Jadwal Pelayanan",
+      "states": [
+        "ready",
+        "mobile_menu_open"
+      ],
+      "visualDirection": "Full-bleed photographic hero, editorial serif heading, numbered service list, and documentation collage using existing content."
+    },
+    {
+      "id": "public-profile",
+      "route": "/profil-gereja",
+      "area": "public",
+      "title": "Profil Gereja",
+      "purpose": "Menyampaikan identitas, sejarah, visi, misi, dan nilai gereja.",
+      "sections": [
+        "page_header",
+        "church_identity",
+        "history",
+        "vision_mission",
+        "belief_or_values",
+        "contact_cta"
+      ],
+      "primaryAction": "Hubungi Gereja",
+      "states": [
+        "ready",
+        "loading",
+        "error"
+      ],
+      "visualDirection": "Editorial long-form layout with generous paper whitespace, numbered sections, thin rules, and image-led narrative."
+    },
+    {
+      "id": "public-events",
+      "route": "/kegiatan",
+      "area": "public",
+      "title": "Kegiatan",
+      "purpose": "Menampilkan kegiatan gereja yang tersedia untuk pengunjung.",
+      "sections": [
+        "page_header",
+        "event_list_or_cards",
+        "event_detail_link",
+        "empty_state"
+      ],
+      "primaryAction": "Lihat Detail Kegiatan",
+      "states": [
+        "loading",
+        "ready",
+        "empty",
+        "error"
+      ],
+      "visualDirection": "Use the charity-event reference for a calm editorial list/detail flow: strong title, existing metadata, description, existing documentation, and a clear return action; no RSVP, FAQ, sponsor, or invented event data."
+    },
+    {
+      "id": "public-service-schedule",
+      "route": "/jadwal-pelayanan",
+      "area": "public",
+      "title": "Jadwal Pelayanan",
+      "purpose": "Menampilkan jadwal pelayanan gereja secara mudah dipindai.",
+      "sections": [
+        "page_header",
+        "schedule_filters",
+        "schedule_list",
+        "empty_state"
+      ],
+      "primaryAction": "Lihat Jadwal",
+      "states": [
+        "loading",
+        "ready",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "public-information",
+      "route": "/informasi",
+      "area": "public",
+      "title": "Informasi",
+      "purpose": "Menyediakan informasi dan pengumuman gereja.",
+      "sections": [
+        "page_header",
+        "information_list",
+        "information_detail_link",
+        "empty_state"
+      ],
+      "primaryAction": "Baca Informasi",
+      "states": [
+        "loading",
+        "ready",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "portal-login",
+      "route": "/portal/login",
+      "area": "portal",
+      "title": "Login Portal Jemaat",
+      "purpose": "Memberi akses aman kepada jemaat untuk masuk ke portal yang sudah tersedia.",
+      "sections": [
+        "brand_context",
+        "login_form",
+        "credential_help",
+        "login_feedback"
+      ],
+      "primaryAction": "Masuk",
+      "states": [
+        "ready",
+        "submitting",
+        "invalid",
+        "error"
+      ],
+      "visualDirection": "Use a Thrum-inspired split layout: a restrained GKII visual panel beside a focused Google OAuth action. Preserve the existing OAuth callback, activation rules, authentication behavior, and feedback only."
+    },
+    {
+      "id": "portal-home",
+      "route": "/portal",
+      "area": "portal",
+      "title": "Portal Jemaat",
+      "purpose": "Memberikan akses jemaat ke informasi dan layanan yang sudah tersedia.",
+      "sections": [
+        "portal_header",
+        "welcome_context",
+        "member_summary",
+        "available_services",
+        "recent_activity",
+        "portal_footer"
+      ],
+      "primaryAction": "Buka Layanan",
+      "states": [
+        "loading",
+        "ready",
+        "empty",
+        "error",
+        "unauthorized"
+      ]
+    },
+    {
+      "id": "admin-dashboard",
+      "route": "/admin/dashboard",
+      "area": "admin",
+      "title": "Dashboard Admin",
+      "purpose": "Memberi ringkasan data gereja dan kondisi keuangan berdasarkan data existing.",
+      "sections": [
+        "admin_header",
+        "church_data_summary",
+        "finance_summary",
+        "recent_events",
+        "service_schedule"
+      ],
+      "primaryAction": null,
+      "states": [
+        "loading",
+        "ready",
+        "error"
+      ],
+      "visualDirection": "Use the dark-overview reference for grouping and numeric hierarchy, but keep GKII editorial typography, warm paper surfaces, restrained accent, and only the nine existing dashboard data groups."
+    },
+    {
+      "id": "admin-families",
+      "route": "/admin/keluarga",
+      "area": "admin",
+      "title": "Keluarga",
+      "purpose": "Mengelola data keluarga jemaat yang sudah ada.",
+      "sections": [
+        "page_header",
+        "search_toolbar",
+        "family_table",
+        "pagination_or_list_controls",
+        "create_edit_form"
+      ],
+      "primaryAction": "Tambah Keluarga",
+      "states": [
+        "loading",
+        "ready",
+        "empty",
+        "error",
+        "success"
+      ]
+    },
+    {
+      "id": "admin-members",
+      "route": "/admin/jemaat",
+      "area": "admin",
+      "title": "Jemaat",
+      "purpose": "Mengelola data jemaat dan detail anggota.",
+      "sections": [
+        "page_header",
+        "search_toolbar",
+        "member_table",
+        "member_detail_or_form",
+        "empty_state"
+      ],
+      "primaryAction": "Tambah Jemaat",
+      "states": [
+        "loading",
+        "ready",
+        "empty",
+        "error",
+        "success"
+      ]
+    },
+    {
+      "id": "admin-member-accounts",
+      "route": "/admin/akun-jemaat",
+      "area": "admin",
+      "title": "Akun Jemaat",
+      "purpose": "Mengelola akun portal jemaat sesuai akses yang sudah tersedia.",
+      "sections": [
+        "page_header",
+        "search_toolbar",
+        "account_table",
+        "account_action_panel",
+        "empty_state"
+      ],
+      "primaryAction": "Kelola Akun",
+      "states": [
+        "loading",
+        "ready",
+        "empty",
+        "error",
+        "success"
+      ]
+    },
+    {
+      "id": "admin-events",
+      "route": "/admin/kegiatan",
+      "area": "admin",
+      "title": "Kegiatan",
+      "purpose": "Mengelola kegiatan yang tampil di area publik.",
+      "sections": [
+        "page_header",
+        "search_or_filter_toolbar",
+        "event_table",
+        "create_edit_form",
+        "empty_state"
+      ],
+      "primaryAction": "Tambah Kegiatan",
+      "states": [
+        "loading",
+        "ready",
+        "empty",
+        "error",
+        "success"
+      ]
+    },
+    {
+      "id": "admin-service-schedule",
+      "route": "/admin/jadwal-pelayanan",
+      "area": "admin",
+      "title": "Jadwal Pelayanan",
+      "purpose": "Mengelola jadwal pelayanan gereja.",
+      "sections": [
+        "page_header",
+        "date_or_search_toolbar",
+        "schedule_table",
+        "create_edit_form",
+        "empty_state"
+      ],
+      "primaryAction": "Tambah Jadwal",
+      "states": [
+        "loading",
+        "ready",
+        "empty",
+        "error",
+        "success"
+      ]
+    },
+    {
+      "id": "admin-service-history",
+      "route": "/admin/riwayat-pelayanan",
+      "area": "admin",
+      "title": "Riwayat Pelayanan",
+      "purpose": "Melihat dan mengelola riwayat pelayanan yang sudah tercatat.",
+      "sections": [
+        "page_header",
+        "filter_toolbar",
+        "history_table",
+        "status_badges",
+        "detail_or_action_panel"
+      ],
+      "primaryAction": "Lihat Riwayat",
+      "states": [
+        "loading",
+        "ready",
+        "empty",
+        "error",
+        "success"
+      ]
+    },
+    {
+      "id": "admin-offering-categories",
+      "route": "/admin/kategori-persembahan",
+      "area": "admin",
+      "title": "Kategori Persembahan",
+      "purpose": "Mengelola kategori kantong atau kategori persembahan.",
+      "sections": [
+        "page_header",
+        "category_list",
+        "create_edit_form",
+        "delete_confirmation",
+        "empty_state"
+      ],
+      "primaryAction": "Tambah Kategori",
+      "states": [
+        "loading",
+        "ready",
+        "empty",
+        "error",
+        "success"
+      ]
+    },
+    {
+      "id": "admin-offerings",
+      "route": "/admin/persembahan",
+      "area": "admin",
+      "title": "Persembahan",
+      "purpose": "Mencatat persembahan berdasarkan kategori dan menampilkan total pemasukan.",
+      "sections": [
+        "page_header",
+        "offering_summary",
+        "category_summary_cards",
+        "offering_table",
+        "create_edit_form",
+        "delete_confirmation"
+      ],
+      "primaryAction": "Tambah Persembahan",
+      "states": [
+        "loading",
+        "ready",
+        "empty",
+        "error",
+        "success"
+      ]
+    },
+    {
+      "id": "admin-finance",
+      "route": "/admin/keuangan",
+      "area": "admin",
+      "title": "Keuangan",
+      "purpose": "Melihat pemasukan otomatis dari persembahan dan mencatat pengeluaran manual.",
+      "sections": [
+        "page_header",
+        "transaction_toolbar",
+        "finance_summary",
+        "finance_table",
+        "automatic_income_marker",
+        "expense_form",
+        "delete_confirmation"
+      ],
+      "primaryAction": "Tambah Pengeluaran",
+      "states": [
+        "loading",
+        "ready",
+        "empty",
+        "error",
+        "success"
+      ],
+      "visualDirection": "Use Bankio as a hierarchy reference: financial summary first, transaction list second, with calm paper surfaces and no invented analytics or charts."
+    },
+    {
+      "id": "admin-public-information",
+      "route": "/admin/informasi-publik",
+      "area": "admin",
+      "title": "Informasi Publik",
+      "purpose": "Mengelola informasi yang ditampilkan di area publik.",
+      "sections": [
+        "page_header",
+        "search_or_filter_toolbar",
+        "information_table",
+        "create_edit_form",
+        "empty_state"
+      ],
+      "primaryAction": "Tambah Informasi",
+      "states": [
+        "loading",
+        "ready",
+        "empty",
+        "error",
+        "success"
+      ]
+    },
+    {
+      "id": "admin-letter-submissions",
+      "route": "/admin/pengajuan-surat",
+      "area": "admin",
+      "title": "Pengajuan Surat",
+      "purpose": "Meninjau dan memproses pengajuan surat jemaat.",
+      "sections": [
+        "page_header",
+        "status_filter",
+        "submission_table",
+        "status_badges",
+        "submission_detail",
+        "status_action_panel"
+      ],
+      "primaryAction": "Tinjau Pengajuan",
+      "states": [
+        "loading",
+        "ready",
+        "empty",
+        "error",
+        "success"
+      ]
+    },
+    {
+      "id": "admin-finance-report",
+      "route": "/admin/laporan-keuangan",
+      "area": "admin",
+      "title": "Laporan Keuangan",
+      "purpose": "Menampilkan ringkasan pemasukan, pengeluaran, saldo, dan persembahan per kategori.",
+      "sections": [
+        "page_header",
+        "date_filter",
+        "financial_summary_cards",
+        "income_expense_visualization",
+        "offering_by_category",
+        "transaction_summary"
+      ],
+      "primaryAction": "Terapkan Filter",
+      "states": [
+        "loading",
+        "ready",
+        "empty",
+        "error"
+      ]
+    }
+  ],
+  "crossPageRules": {
+    "adminHeader": "All admin pages use the same admin shell and navigation context.",
+    "publicHeader": "All public pages use the same public header and footer.",
+    "forms": "Create and edit forms preserve existing fields and validation.",
+    "dataStates": "Every data page supports loading, ready, empty, error, and success where mutation exists.",
+    "responsive": "Tables scroll horizontally, cards stack, and navigation becomes a drawer on mobile."
+  }
+}

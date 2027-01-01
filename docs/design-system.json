@@ -1,0 +1,397 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "GKII Jajar Solo Design System",
+  "version": "1.1.0",
+  "purpose": "Visual-only redesign. Preserve existing routes, API contracts, permissions, validation, and business rules.",
+  "brand": {
+    "name": "GKII Jajar Solo",
+    "personality": [
+      "modern",
+      "editorial",
+      "berani",
+      "manusiawi",
+      "berorientasi komunitas"
+    ],
+    "reference": "Selected references: Meenwa palette, Padelio hero composition, Formnest editorial services layout, Cellora header, GKII footer, charity event detail, dark overview dashboard, Bankio finance, provided typography video",
+    "doNotCopy": "Do not copy reference assets or layouts literally. Adapt the visual principles to GKII Jajar."
+  },
+  "colors": {
+    "primary": {
+      "value": "#111111",
+      "usage": [
+        "high contrast text",
+        "admin navigation",
+        "primary controls"
+      ]
+    },
+    "primaryDark": {
+      "value": "#263A2B",
+      "usage": [
+        "dark olive surfaces",
+        "footer",
+        "high emphasis text"
+      ]
+    },
+    "primarySoft": {
+      "value": "#E7F8B8",
+      "usage": [
+        "soft lime highlight",
+        "positive badge",
+        "selected background"
+      ]
+    },
+    "accent": {
+      "value": "#B8E968",
+      "usage": [
+        "primary CTA",
+        "active state",
+        "interactive highlight"
+      ]
+    },
+    "accentText": {
+      "value": "#6C5A1A",
+      "usage": [
+        "small accent text on light surfaces",
+        "focus ring where lime would fail contrast",
+        "editorial eyebrow labels"
+      ]
+    },
+    "surface": {
+      "value": "#FFFFFF",
+      "usage": [
+        "cards",
+        "panels",
+        "form surfaces"
+      ]
+    },
+    "canvas": {
+      "value": "#F4F4EE",
+      "usage": [
+        "warm paper public canvas",
+        "page background"
+      ]
+    },
+    "cream": {
+      "value": "#F4F4EE",
+      "usage": [
+        "editorial section background",
+        "table headers"
+      ]
+    },
+    "text": {
+      "value": "#111111",
+      "usage": [
+        "body text",
+        "navigation"
+      ]
+    },
+    "muted": {
+      "value": "#68705F",
+      "usage": [
+        "metadata",
+        "helper text",
+        "secondary copy"
+      ]
+    },
+    "border": {
+      "value": "#D9DED3",
+      "usage": [
+        "dividers",
+        "inputs",
+        "panels"
+      ]
+    },
+    "danger": {
+      "value": "#B94A48",
+      "usage": [
+        "delete",
+        "rejected state",
+        "expense emphasis"
+      ]
+    },
+    "dangerSoft": {
+      "value": "#FBE9E8",
+      "usage": [
+        "danger badge",
+        "error background"
+      ]
+    },
+    "info": {
+      "value": "#688052",
+      "usage": [
+        "informational state"
+      ]
+    }
+  },
+  "typography": {
+    "display": {
+      "family": "Editorial serif from approved video reference",
+      "fallback": "Georgia, serif",
+      "usage": [
+        "full-bleed hero",
+        "public h1",
+        "editorial section headings",
+        "quotes"
+      ]
+    },
+    "body": {
+      "family": "Clean neutral sans-serif",
+      "fallback": "system-ui, sans-serif",
+      "usage": [
+        "navigation",
+        "forms",
+        "tables",
+        "admin headings",
+        "body copy"
+      ]
+    },
+    "scale": {
+      "display": "clamp(2.5rem, 6vw, 5.8rem)",
+      "h1": "clamp(2rem, 4vw, 3.5rem)",
+      "h2": "clamp(1.6rem, 3vw, 2.5rem)",
+      "h3": "1.5rem",
+      "h4": "1.25rem",
+      "body": "1rem",
+      "small": "0.875rem",
+      "label": "0.72rem"
+    },
+    "rules": [
+      "Use a distinctive serif for editorial display moments.",
+      "Use a clean sans-serif for operational UI and data.",
+      "Use uppercase labels with letter spacing sparingly.",
+      "Keep body line length between 45rem and 70rem where possible.",
+      "Do not use the display font for tables, forms, or dense admin controls."
+    ]
+  },
+  "spacing": {
+    "unit": "0.25rem",
+    "scale": {
+      "xs": "0.25rem",
+      "sm": "0.5rem",
+      "md": "0.75rem",
+      "lg": "1rem",
+      "xl": "1.5rem",
+      "2xl": "2rem",
+      "3xl": "3rem",
+      "4xl": "5rem"
+    }
+  },
+  "shape": {
+    "radius": {
+      "sm": "0.25rem",
+      "md": "0.5rem",
+      "lg": "0.75rem",
+      "pill": "999px"
+    },
+    "border": "1px solid var(--gkii-border)",
+    "shadow": {
+      "soft": "0 0.5rem 1.5rem rgb(18 63 50 / 6%)",
+      "modal": "0 1.5rem 4rem rgb(0 0 0 / 28%)"
+    }
+  },
+  "layout": {
+    "public": {
+      "maxWidth": "1440px",
+      "gutterDesktop": "2rem",
+      "gutterMobile": "1rem",
+      "header": "top navigation",
+      "footer": "dark olive or ink footer with identity, contact, navigation, and app columns"
+    },
+    "admin": {
+      "sidebarWidth": "17rem",
+      "headerMinHeight": "5.5rem",
+      "contentPaddingDesktop": "2rem",
+      "contentPaddingMobile": "1.25rem",
+      "sidebarMobile": "drawer"
+    },
+    "breakpoints": {
+      "mobile": "<576px",
+      "tablet": "576px-991px",
+      "desktop": ">=992px"
+    },
+    "grid": {
+      "public": "12 columns desktop, stacked mobile",
+      "admin": "12 columns desktop, stacked mobile",
+      "summary": "repeat(auto-fit, minmax(12rem, 1fr))"
+    }
+  },
+  "components": {
+    "PageHeader": {
+      "parts": [
+        "eyebrow",
+        "title",
+        "description",
+        "primaryAction",
+        "secondaryAction"
+      ],
+      "rule": "Use one primary action per page when applicable."
+    },
+    "AdminSidebar": {
+      "parts": [
+        "brand",
+        "moduleLinks",
+        "publicSiteLink",
+        "logout"
+      ],
+      "desktop": "fixed column with expanded and collapsed rail modes",
+      "expanded": "Show brand, group labels, menu labels, parent chevrons, and indented child links.",
+      "collapsed": "Show icon rail with tooltips/focus labels; preserve access to child links.",
+      "mobile": "drawer with backdrop and focus trap"
+    },
+    "SummaryCard": {
+      "parts": [
+        "label",
+        "value",
+        "supportingText"
+      ],
+      "variants": [
+        "income",
+        "expense",
+        "balance",
+        "neutral"
+      ],
+      "rule": "Use for high-level numbers only."
+    },
+    "DataPanel": {
+      "parts": [
+        "header",
+        "toolbar",
+        "content"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "ready"
+      ]
+    },
+    "PublicHeader": {
+      "parts": [
+        "brand",
+        "primaryNavigation",
+        "primaryAction",
+        "languageOrThemeControl",
+        "mobileMenuTrigger"
+      ],
+      "rule": "Keep the header light and compact; do not obscure the hero or invent navigation links."
+    },
+    "PublicFooter": {
+      "parts": [
+        "churchIdentity",
+        "contactDetails",
+        "exploreLinks",
+        "appLinks",
+        "legalLinks"
+      ],
+      "rule": "Use existing GKII identity, routes, and contacts only."
+    },
+    "DataTable": {
+      "rules": [
+        "Keep headings explicit",
+        "Use horizontal scroll on mobile",
+        "Keep row actions at the end",
+        "Show status as text plus color"
+      ]
+    },
+    "Button": {
+      "variants": [
+        "primary",
+        "outline",
+        "danger",
+        "ghost"
+      ],
+      "minHeight": "44px",
+      "focusRing": "3px solid accent"
+    },
+    "FormControl": {
+      "parts": [
+        "label",
+        "control",
+        "hint",
+        "invalidMessage"
+      ],
+      "rules": [
+        "Label is always visible",
+        "Placeholder is not a label",
+        "Show invalid message near the field"
+      ]
+    },
+    "PortalLogin": {
+      "parts": [
+        "visualPanel",
+        "brandContext",
+        "title",
+        "oauthAction",
+        "feedback"
+      ],
+      "desktop": "editorial split-screen",
+      "mobile": "form-first stacked layout",
+      "rule": "Preserve the existing Google OAuth action and callback flow; do not invent email/password, registration, or additional providers."
+    },
+    "Modal": {
+      "rules": [
+        "Trap focus",
+        "Close with explicit button and Escape",
+        "Scroll within viewport on mobile",
+        "Keep form title and action labels clear"
+      ]
+    },
+    "StatusBadge": {
+      "variants": [
+        "success",
+        "warning",
+        "info",
+        "danger",
+        "neutral"
+      ],
+      "rule": "Never communicate status using color alone."
+    },
+    "EmptyState": {
+      "parts": [
+        "title",
+        "explanation",
+        "nextAction"
+      ]
+    },
+    "Feedback": {
+      "types": [
+        "loading",
+        "success",
+        "error"
+      ],
+      "rule": "Explain recovery for errors and confirm completed actions."
+    }
+  },
+  "contentRules": {
+    "currency": "Use Indonesian Rupiah formatting and preserve up to two decimal digits.",
+    "dates": "Use Indonesian locale and a readable date format.",
+    "tone": "Warm, direct, respectful, and easy to understand.",
+    "actions": "Use verb-first labels such as Tambah Persembahan, Simpan Perubahan, and Muat Ulang.",
+    "referenceDiscipline": "References inform hierarchy, spacing, and composition only; never introduce their copy, metrics, routes, or features."
+  },
+  "motion": {
+    "duration": {
+      "fast": "120ms",
+      "normal": "180ms",
+      "slow": "280ms"
+    },
+    "allowed": [
+      "drawer open/close",
+      "modal open/close",
+      "hover and focus",
+      "light public section reveal"
+    ],
+    "reducedMotion": "Disable or minimize transitions when prefers-reduced-motion is active."
+  },
+  "accessibility": {
+    "minimumTouchTarget": "44px",
+    "requirements": [
+      "visible focus ring",
+      "keyboard usable navigation and modal",
+      "semantic headings",
+      "labelled form fields",
+      "sufficient color contrast",
+      "loading and error announcements"
+    ]
+  }
+}

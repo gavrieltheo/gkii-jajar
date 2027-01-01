@@ -8,9 +8,12 @@ node_modules/
 
 # Build and development output
 dist/
+build/
+.next/
 .output/
 .nuxt/
 .nitro/
+.data/
 .cache/
 
 # Logs and local editor settings

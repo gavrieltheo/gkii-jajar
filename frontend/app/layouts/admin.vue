@@ -7,6 +7,100 @@ type AdminData = {
 }
 
 const sidebarTerbuka = ref(false)
+const sidebarMenciut = ref(false)
+const closedGroups = ref<string[]>([])
+function toggleGroup(label: string) {
+  closedGroups.value = closedGroups.value.includes(label) ? closedGroups.value.filter(item => item !== label) : [...closedGroups.value, label]
+}
+const route = useRoute()
+const sidebarElement = ref<HTMLElement | null>(null)
+let previousFocus: HTMLElement | null = null
+let previousOverflow = ''
+watch(sidebarTerbuka, async (open) => {
+  if (!import.meta.client) return
+  if (open) {
+    previousFocus = document.activeElement as HTMLElement
+    previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    await nextTick()
+    sidebarElement.value?.querySelector<HTMLElement>('a,button')?.focus()
+  } else {
+    document.body.style.overflow = previousOverflow
+    previousFocus?.focus()
+  }
+})
+function drawerKeyboard(event: KeyboardEvent) {
+  if (!sidebarTerbuka.value) return
+  if (event.key === 'Escape') { tutupSidebar(); return }
+  if (event.key !== 'Tab') return
+  const nodes = Array.from(sidebarElement.value?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])') ?? []).filter(node => node.getClientRects().length)
+  const first = nodes[0], last = nodes[nodes.length - 1]
+  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
+  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+}
+onBeforeUnmount(() => { if (sidebarTerbuka.value) document.body.style.overflow = previousOverflow })
+watch(() => route.path, tutupSidebar)
+
+type AdminNavItem = {
+  label: string
+  to: string
+  icon: string
+}
+
+type AdminNavGroup = {
+  label: string
+  icon: string
+  items: AdminNavItem[]
+}
+
+const navGroups: AdminNavGroup[] = [
+  {
+    label: 'Jemaat & Pelayanan',
+    icon: 'people',
+    items: [
+      { label: 'Keluarga', to: '/admin/keluarga', icon: 'family' },
+      { label: 'Jemaat', to: '/admin/jemaat', icon: 'member' },
+      { label: 'Akun Jemaat', to: '/admin/akun-jemaat', icon: 'account' },
+      { label: 'Kegiatan', to: '/admin/kegiatan', icon: 'calendar' },
+      { label: 'Jadwal Pelayanan', to: '/admin/jadwal-pelayanan', icon: 'schedule' },
+      { label: 'Riwayat Pelayanan', to: '/admin/riwayat-pelayanan', icon: 'history' }
+    ]
+  },
+  {
+    label: 'Persembahan & Keuangan',
+    icon: 'wallet',
+    items: [
+      { label: 'Kategori Persembahan', to: '/admin/kategori-persembahan', icon: 'category' },
+      { label: 'Persembahan', to: '/admin/persembahan', icon: 'offering' },
+      { label: 'Keuangan', to: '/admin/keuangan', icon: 'finance' },
+      { label: 'Laporan Keuangan', to: '/admin/laporan-keuangan', icon: 'report' }
+    ]
+  },
+  {
+    label: 'Publik & Administrasi',
+    icon: 'document',
+    items: [
+      { label: 'Informasi Publik', to: '/admin/informasi-publik', icon: 'info' },
+      { label: 'Pengajuan Surat', to: '/admin/pengajuan-surat', icon: 'letter' }
+    ]
+  }
+]
+
+const pageTitles: Record<string, string> = {
+  '/admin/dashboard': 'Dashboard Admin',
+  '/admin/keluarga': 'Keluarga',
+  '/admin/jemaat': 'Jemaat',
+  '/admin/akun-jemaat': 'Akun Jemaat',
+  '/admin/kegiatan': 'Kegiatan',
+  '/admin/jadwal-pelayanan': 'Jadwal Pelayanan',
+  '/admin/riwayat-pelayanan': 'Riwayat Pelayanan',
+  '/admin/kategori-persembahan': 'Kategori Persembahan',
+  '/admin/persembahan': 'Persembahan',
+  '/admin/keuangan': 'Keuangan',
+  '/admin/laporan-keuangan': 'Laporan Keuangan',
+  '/admin/informasi-publik': 'Informasi Publik',
+  '/admin/pengajuan-surat': 'Pengajuan Surat'
+}
 
 const tokenAdmin = useCookie<string | null>('gkii_admin_token')
 const dataAdmin = useCookie<AdminData | null>('gkii_admin_data')
@@ -15,9 +109,14 @@ function tutupSidebar() {
   sidebarTerbuka.value = false
 }
 
+function toggleSidebarDesktop() {
+  sidebarMenciut.value = !sidebarMenciut.value
+}
+
 async function logout() {
   tokenAdmin.value = null
   dataAdmin.value = null
+  clearNuxtData()
 
   await navigateTo('/admin/login')
 }
@@ -34,10 +133,13 @@ async function logout() {
 
     <aside
       id="sidebar-admin"
+      ref="sidebarElement"
+      @keydown="drawerKeyboard"
       class="admin-sidebar"
-      :class="{ 'is-open': sidebarTerbuka }"
+      :class="{ 'is-open': sidebarTerbuka, 'is-collapsed': sidebarMenciut }"
     >
       <div class="sidebar-brand">
+        <button v-if="sidebarTerbuka" class="menu-toggle d-lg-none" type="button" aria-label="Tutup navigasi" @click="tutupSidebar">×</button>
         <NuxtLink
           to="/admin/dashboard"
           class="brand-link text-decoration-none"
@@ -47,11 +149,23 @@ async function logout() {
             <img src="/images/gkii-logo.png" alt="" class="brand-logo">
           </span>
 
-          <span>
-            <strong class="d-block">GKII</strong>
-            <small class="text-uppercase">Jajar Solo</small>
+          <span class="sidebar-brand-copy">
+            <strong class="d-block">GKII Jajar Solo</strong>
+            <small>Portal Manajemen</small>
           </span>
         </NuxtLink>
+
+        <button
+          type="button"
+          class="sidebar-collapse-toggle d-none d-lg-inline-flex"
+          :aria-label="sidebarMenciut ? 'Lebarkan sidebar' : 'Ciutkan sidebar'"
+          :title="sidebarMenciut ? 'Lebarkan sidebar' : 'Ciutkan sidebar'"
+          @click="toggleSidebarDesktop"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M8 5v14M4 8h2M4 12h2M4 16h2M12 7h7M12 12h7M12 17h7" />
+          </svg>
+        </button>
       </div>
 
       <nav class="sidebar-nav" aria-label="Navigasi admin">
@@ -63,101 +177,27 @@ async function logout() {
           Dashboard
         </NuxtLink>
 
-        <NuxtLink
-          to="/admin/keluarga"
-          class="sidebar-link"
-          @click="tutupSidebar"
-        >
-          Keluarga
-        </NuxtLink>
+        <section v-for="group in navGroups" :key="group.label" class="sidebar-group">
+          <button type="button" class="sidebar-group-label" :aria-expanded="!closedGroups.includes(group.label)" @click="toggleGroup(group.label)">
+            <span class="sidebar-icon" aria-hidden="true"><UiIcon :name="group.icon" /></span>
+            <span>{{ group.label }}</span>
+            <span aria-hidden="true">{{ closedGroups.includes(group.label) ? '⌄' : '⌃' }}</span>
+          </button>
 
-        <NuxtLink
-          to="/admin/jemaat"
-          class="sidebar-link"
-          @click="tutupSidebar"
-        >
-          Jemaat
-        </NuxtLink>
-
-        <NuxtLink
-          to="/admin/akun-jemaat"
-          class="sidebar-link"
-          @click="tutupSidebar"
-        >
-          Akun Jemaat
-        </NuxtLink>
-
-        <NuxtLink
-          to="/admin/kegiatan"
-          class="sidebar-link"
-          @click="tutupSidebar"
-        >
-          Kegiatan
-        </NuxtLink>
-
-        <NuxtLink
-          to="/admin/jadwal-pelayanan"
-          class="sidebar-link"
-          @click="tutupSidebar"
-        >
-          Jadwal Pelayanan
-        </NuxtLink>
-
-        <NuxtLink
-          to="/admin/riwayat-pelayanan"
-          class="sidebar-link"
-          @click="tutupSidebar"
-        >
-          Riwayat Pelayanan
-        </NuxtLink>
-
-        <NuxtLink
-          to="/admin/kategori-persembahan"
-          class="sidebar-link"
-          @click="tutupSidebar"
-        >
-          Kategori Persembahan
-        </NuxtLink>
-
-        <NuxtLink
-          to="/admin/persembahan"
-          class="sidebar-link"
-          @click="tutupSidebar"
-        >
-          Persembahan
-        </NuxtLink>
-
-        <NuxtLink
-          to="/admin/keuangan"
-          class="sidebar-link"
-          @click="tutupSidebar"
-        >
-          Keuangan
-        </NuxtLink>
-
-        <NuxtLink
-          to="/admin/informasi-publik"
-          class="sidebar-link"
-          @click="tutupSidebar"
-        >
-          Informasi Publik
-        </NuxtLink>
-
-        <NuxtLink
-          to="/admin/pengajuan-surat"
-          class="sidebar-link"
-          @click="tutupSidebar"
-        >
-          Pengajuan Surat
-        </NuxtLink>
-
-        <NuxtLink
-          to="/admin/laporan-keuangan"
-          class="sidebar-link"
-          @click="tutupSidebar"
-        >
-          Laporan Keuangan
-        </NuxtLink>
+          <NuxtLink
+            v-for="item in group.items"
+            :key="item.to"
+            v-show="sidebarMenciut || !closedGroups.includes(group.label)"
+            :to="item.to"
+            class="sidebar-link sidebar-child-link"
+            :title="sidebarMenciut ? item.label : undefined"
+            :aria-label="item.label"
+            @click="tutupSidebar"
+          >
+            <span class="sidebar-icon" aria-hidden="true"><UiIcon :name="item.icon" /></span>
+            <span class="sidebar-link-label">{{ item.label }}</span>
+          </NuxtLink>
+        </section>
       </nav>
 
       <div class="sidebar-footer">
@@ -202,8 +242,8 @@ async function logout() {
           </button>
 
           <div>
-            <p class="header-label mb-1">PORTAL MANAJEMEN GEREJA</p>
-            <p class="h4 mb-0">Dashboard Admin</p>
+            <p class="header-label mb-1">AREA ADMIN · GKII JAJAR SOLO</p>
+            <p class="h4 mb-0">{{ pageTitles[route.path] ?? 'Portal Manajemen Gereja' }}</p>
           </div>
         </div>
 
@@ -232,45 +272,54 @@ async function logout() {
 
 <style scoped>
 .admin-shell {
-  background: #f5f7f6;
+  background: var(--site-paper);
   display: flex;
   min-height: 100vh;
 }
 
 .admin-sidebar {
-  background: var(--gkii-green-900);
-  color: white;
+  background: var(--gkii-surface);
+  border-right: 1px solid var(--gkii-border);
+  color: var(--gkii-text);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
   min-height: 100vh;
   width: 17rem;
+  transition: width 180ms ease;
 }
 
 .sidebar-brand {
-  border-bottom: 1px solid rgb(255 255 255 / 16%);
-  padding: 1.5rem;
+  align-items: center;
+  border-bottom: 1px solid var(--gkii-border);
+  display: flex;
+  justify-content: space-between;
+  min-height: 5.5rem;
+  padding: 1rem 1.25rem;
 }
 
 .brand-link {
   align-items: center;
-  color: white;
+  color: var(--gkii-text);
   display: flex;
   gap: 0.75rem;
   line-height: 1;
 }
 
 .brand-link small {
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
+  color: var(--gkii-muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
 }
 
 .brand-mark {
   align-items: center;
+  background: var(--site-green-dark);
+  color: white;
   display: inline-flex;
-  height: 3rem;
+  height: 2.25rem;
   justify-content: center;
-  width: 3rem;
+  width: 2.25rem;
 }
 
 .brand-logo {
@@ -283,18 +332,21 @@ async function logout() {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 1.15rem;
   overflow-y: auto;
-  padding: 1.25rem 0.75rem;
+  padding: 1.15rem 0.75rem;
 }
 
 .sidebar-link {
+  align-items: center;
   background: transparent;
   border: 0;
-  color: rgb(255 255 255 / 78%);
-  display: block;
+  color: var(--gkii-muted);
+  display: flex;
+  gap: 0.7rem;
   font: inherit;
-  padding: 0.75rem 1rem;
+  min-height: 2.65rem;
+  padding: 0.55rem 0.75rem;
   text-align: left;
   text-decoration: none;
   width: 100%;
@@ -302,8 +354,67 @@ async function logout() {
 
 .sidebar-link:hover,
 .sidebar-link.router-link-active {
-  background: rgb(255 255 255 / 12%);
-  color: white;
+  background: var(--gkii-green-100);
+  color: var(--gkii-text);
+}
+
+.sidebar-link.router-link-active {
+  font-weight: 700;
+}
+
+.sidebar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.sidebar-group-label {
+  background: transparent;
+  border: 0;
+  text-align: left;
+  min-height: 44px;
+  align-items: center;
+  color: var(--gkii-text);
+  display: flex;
+  font-size: 0.77rem;
+  font-weight: 700;
+  gap: 0.7rem;
+  letter-spacing: 0.02em;
+  margin: 0 0 0.3rem;
+  padding: 0.35rem 0.75rem;
+}
+
+.sidebar-child-link {
+  padding-left: 0.75rem;
+}
+
+.sidebar-icon {
+  align-items: center;
+  color: var(--gkii-muted);
+  display: inline-flex;
+  flex: 0 0 1.35rem;
+  font-size: 0.67rem;
+  font-weight: 800;
+  height: 1.35rem;
+  justify-content: center;
+  letter-spacing: 0;
+  width: 1.35rem;
+}
+
+.sidebar-collapse-toggle {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--gkii-border);
+  color: var(--gkii-muted);
+  height: 2.25rem;
+  justify-content: center;
+  padding: 0;
+  width: 2.25rem;
+}
+
+.sidebar-collapse-toggle svg {
+  height: 1.1rem;
+  width: 1.1rem;
 }
 
 .sidebar-link:focus-visible,
@@ -314,13 +425,42 @@ async function logout() {
 }
 
 .sidebar-footer {
-  border-top: 1px solid rgb(255 255 255 / 16%);
+  border-top: 1px solid var(--gkii-border);
   padding: 0.75rem;
 }
 
 .logout-button {
-  color: #f4ce94;
+  color: var(--gkii-red-700);
   cursor: pointer;
+}
+
+.admin-sidebar.is-collapsed {
+  width: 4.75rem;
+}
+
+.admin-sidebar.is-collapsed .sidebar-brand {
+  justify-content: center;
+  padding-inline: 0.75rem;
+}
+
+.admin-sidebar.is-collapsed .sidebar-brand-copy,
+.admin-sidebar.is-collapsed .sidebar-group-label span:not(.sidebar-icon),
+.admin-sidebar.is-collapsed .sidebar-link-label {
+  display: none;
+}
+
+.admin-sidebar.is-collapsed .sidebar-nav {
+  padding-inline: 0.65rem;
+}
+
+.admin-sidebar.is-collapsed .sidebar-link,
+.admin-sidebar.is-collapsed .sidebar-group-label {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.admin-sidebar.is-collapsed .sidebar-icon {
+  color: var(--gkii-text);
 }
 
 .admin-content {
@@ -375,7 +515,7 @@ async function logout() {
   align-items: center;
   background: transparent;
   border: 1px solid var(--gkii-border);
-  color: var(--gkii-green-900);
+  color: var(--gkii-text);
   display: inline-flex;
   height: 44px;
   justify-content: center;
@@ -397,6 +537,11 @@ async function logout() {
     transform: translateX(-100%);
     transition: transform 180ms ease;
     z-index: 1050;
+    width: 17rem;
+  }
+
+  .admin-sidebar.is-collapsed {
+    width: 17rem;
   }
 
   .admin-sidebar.is-open {
@@ -420,8 +565,13 @@ async function logout() {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .admin-sidebar {
+  .admin-sidebar,
+  .sidebar-collapse-toggle {
     transition: none;
   }
 }
+
+@media(min-width:992px){.admin-sidebar{height:100dvh;position:sticky;top:0}.admin-sidebar.is-collapsed .sidebar-brand{flex-direction:column;gap:.5rem}.admin-sidebar.is-collapsed .sidebar-footer .sidebar-link{font-size:0}.admin-sidebar.is-collapsed .sidebar-group-label{display:none}}
+@media(max-width:991.98px){.admin-sidebar:not(.is-open){visibility:hidden}.admin-sidebar.is-collapsed .sidebar-brand-copy,.admin-sidebar.is-collapsed .sidebar-link-label,.admin-sidebar.is-collapsed .sidebar-group-label span:not(.sidebar-icon){display:block}.admin-sidebar.is-collapsed .sidebar-link,.admin-sidebar.is-collapsed .sidebar-group-label{justify-content:flex-start;padding-inline:.75rem}}
+.admin-header .h4{font-family:var(--gkii-font-body)}
 </style>

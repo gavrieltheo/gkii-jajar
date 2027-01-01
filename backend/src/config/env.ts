@@ -1,5 +1,19 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import nodeProcess from 'node:process';
-import 'dotenv/config';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+
+const envCandidates = [
+  nodeProcess.env.DOTENV_CONFIG_PATH,
+  fileURLToPath(new URL('../../.env', import.meta.url)),
+  path.resolve(nodeProcess.cwd(), '.env'),
+  path.resolve(nodeProcess.cwd(), '..', 'backend', '.env')
+].filter((candidate): candidate is string => Boolean(candidate));
+
+const envPath = envCandidates.find((candidate) => fs.existsSync(candidate));
+
+if (envPath) dotenv.config({ path: envPath });
 
 function required(name: string): string {
   const value = nodeProcess.env[name];

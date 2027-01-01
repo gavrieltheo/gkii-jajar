@@ -91,7 +91,7 @@ function formatRupiah(nominal: string) {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
-    maximumFractionDigits: 0
+    maximumFractionDigits: 2
   }).format(Number(nominal))
 }
 
@@ -120,14 +120,12 @@ definePageMeta({
 <template>
   <div>
     <div class="mb-4">
-      <p class="page-label mb-2">RINGKASAN HARI INI</p>
+      <p class="page-label mb-2">AREA ADMIN · GKII JAJAR SOLO</p>
 
-      <h1 class="h2 mb-2">
-        Selamat datang, Admin
-      </h1>
+      <h1 class="h2 mb-2">Dashboard Admin</h1>
 
       <p class="text-secondary mb-0">
-        Pantau data utama dan aktivitas GKII Jajar Solo.
+        Ringkasan data keluarga, jemaat, kegiatan, jadwal pelayanan, dan kondisi keuangan gereja.
       </p>
     </div>
 
@@ -174,7 +172,7 @@ definePageMeta({
 
         <div class="col-sm-6 col-xl-3">
           <article class="stat-card h-100 p-4">
-            <p class="stat-label mb-2">KEGIATAN</p>
+            <p class="stat-label mb-2">JUMLAH KEGIATAN</p>
             <p class="stat-value mb-0">
               {{ dashboard.jumlahKegiatan }}
             </p>
@@ -183,7 +181,7 @@ definePageMeta({
 
         <div class="col-sm-6 col-xl-3">
           <article class="stat-card h-100 p-4">
-            <p class="stat-label mb-2">JADWAL PELAYANAN</p>
+            <p class="stat-label mb-2">JUMLAH JADWAL PELAYANAN</p>
             <p class="stat-value mb-0">
               {{ dashboard.jumlahJadwal }}
             </p>
@@ -194,7 +192,7 @@ definePageMeta({
       <section class="row g-4 mb-4">
         <div class="col-lg-4">
           <article class="finance-card h-100 p-4">
-            <p class="stat-label text-white-50 mb-2">PEMASUKAN</p>
+            <p class="stat-label mb-2">TOTAL PEMASUKAN</p>
             <p class="finance-value mb-0">
               {{ formatRupiah(dashboard.ringkasanKeuangan.totalPemasukan) }}
             </p>
@@ -203,7 +201,7 @@ definePageMeta({
 
         <div class="col-lg-4">
           <article class="finance-card h-100 p-4">
-            <p class="stat-label text-white-50 mb-2">PENGELUARAN</p>
+            <p class="stat-label mb-2">TOTAL PENGELUARAN</p>
             <p class="finance-value mb-0">
               {{ formatRupiah(dashboard.ringkasanKeuangan.totalPengeluaran) }}
             </p>
@@ -330,7 +328,7 @@ definePageMeta({
 <style scoped>
 .page-label,
 .stat-label {
-  color: var(--site-rust);
+  color: var(--gkii-muted);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -342,27 +340,30 @@ definePageMeta({
 .error-state {
   background: var(--gkii-surface);
   border: 1px solid var(--gkii-border);
+  border-radius: 0.75rem;
 }
 
 .stat-card {
-  border-left: 3px solid var(--site-green);
+  border-left: 1px solid var(--gkii-border);
 }
 
 .stat-value {
-  color: var(--site-ink);
-  font-size: 2.25rem;
+  color: var(--gkii-text);
+  font-size: clamp(2rem, 3vw, 2.6rem);
   font-weight: 700;
   line-height: 1;
 }
 
 .finance-card {
-  background: var(--site-green);
-  color: white;
+  background: var(--gkii-surface);
+  border: 1px solid var(--gkii-border);
+  color: var(--gkii-text);
 }
 
 .balance-card {
-  background: var(--site-paper-deep);
-  border-left: 4px solid var(--site-rust);
+  background: var(--site-green-dark);
+  border-color: var(--site-green-dark);
+  color: white;
 }
 
 .finance-value {
@@ -372,14 +373,16 @@ definePageMeta({
 }
 
 .content-card {
-  padding: 1.5rem;
+  overflow: hidden;
 }
 
 .content-card-header {
   align-items: flex-start;
   display: flex;
   justify-content: space-between;
-  margin-bottom: 1rem;
+  margin-bottom: 0;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--gkii-border);
 }
 
 .card-link {
@@ -396,6 +399,7 @@ definePageMeta({
 .list-group-item {
   background: transparent;
   border-color: var(--gkii-border);
+  padding: 1rem 1.5rem;
 }
 
 .error-state {
@@ -406,4 +410,8 @@ definePageMeta({
 .placeholder {
   background-color: var(--gkii-green-100);
 }
+</style>
+
+<style scoped>
+.finance-card,.balance-card{border-radius:.75rem}.balance-card .stat-label{color:#d9ded3}.content-card .list-group-item{padding:1.25rem 1.5rem!important}.content-card>p{padding:1.5rem}.stat-label{letter-spacing:.04em}.stat-card{min-height:10rem}.stat-value{margin-top:1.5rem}.finance-value{font-size:clamp(1.25rem,2vw,1.65rem)}
 </style>
