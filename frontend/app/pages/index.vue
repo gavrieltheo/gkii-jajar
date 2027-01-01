@@ -29,15 +29,15 @@ type InformasiPublik = {
 
 // Data kontak sementara agar tampilan publik tetap utuh sebelum data resmi disiapkan.
 const gereja = {
-  alamat: 'Jl. Fajar Indah I No. 35, Jajar, Laweyan, Surakarta',
-  mapsUrl: 'https://www.google.com/maps/place/Gereja+Kemah+Injil+Indonesia+Jajar-Solo/@-7.5489964,110.7158152,13z/data=!4m10!1m2!2m1!1sgkii+jajar+solo!3m6!1s0x2e7a152b813ebbbd:0x7102fa1e2c9d278d!8m2!3d-7.5489964!4d110.7920329!15sCg9na2lpIGphamFyIHNvbG-SAQZjaHVyY2jgAQA!16s%2Fg%2F11vydxvqz3?entry=ttu&g_ep=EgoyMDI2MTExOC4xIKXMDSoASAFQAw%3D%3D',
-  mapEmbedUrl: 'https://www.google.com/maps?q=-7.5489964,110.7920329&z=17&output=embed',
-  petunjukDatang: 'Parkir tersedia di halaman gereja.',
-  whatsapp: '0812-3456-7890',
-  whatsappUrl: 'https://wa.me/6281234567890',
-  instagram: '@gkiijajarsolo',
-  instagramUrl: 'https://instagram.com/gkiijajarsolo',
-  email: 'info@gkiijajarsolo.org',
+  alamat: '—',
+  mapsUrl: '',
+  mapEmbedUrl: '',
+  petunjukDatang: '—',
+  whatsapp: '—',
+  whatsappUrl: '',
+  instagram: '—',
+  instagramUrl: '',
+  email: '',
   kalimatKhas: 'Bertumbuh bersama sebagai bagian dari keluarga GKII.',
   fotoUtama: ''
 }
@@ -53,17 +53,17 @@ const sinode = {
 
 const { apiFetch } = useApi()
 
-const { data: daftarJadwal, pending: jadwalPending } = await useAsyncData(
+const { data: daftarJadwal, pending: jadwalPending, error: jadwalError } = await useAsyncData(
   'jadwal-pelayanan-terdekat',
   async () => (await apiFetch<JadwalPelayanan[]>('/public/jadwal-pelayanan')).data
 )
 
-const { data: daftarKegiatan } = await useAsyncData(
+const { data: daftarKegiatan, pending: kegiatanPending, error: kegiatanError } = await useAsyncData(
   'kegiatan-publik',
   async () => (await apiFetch<Kegiatan[]>('/public/kegiatan')).data
 )
 
-const { data: daftarInformasi } = await useAsyncData(
+const { data: daftarInformasi, pending: informasiPending, error: informasiError } = await useAsyncData(
   'informasi-publik',
   async () => (await apiFetch<InformasiPublik[]>('/public/informasi')).data
 )
@@ -146,237 +146,117 @@ useHead({ title: 'GKII Jajar Solo' })
 <template>
   <div class="homepage">
     <section id="beranda" class="arrival-hero">
-      <div class="container">
-        <div class="hero-layout">
-          <div class="hero-copy-wrap">
-            <p class="kicker">GKII Jajar Solo</p>
-            <h1>
-              {{ gereja.kalimatKhas }}
-            </h1>
-            <p class="hero-intro">
-              GKII Jajar Solo adalah bagian dari {{ sinode.nama }}. Datang beribadah,
-              berjumpa dengan komunitas, dan temukan ruang untuk melayani bersama.
-            </p>
-            <p class="hero-note">Mari hadir apa adanya; kami akan menyambutmu dengan hangat.</p>
-            <div class="hero-primary-actions">
-              <a href="#jadwal" class="btn btn-light">Lihat jadwal ibadah</a>
-              <NuxtLink to="/portal/login" class="text-action">Masuk portal jemaat</NuxtLink>
-            </div>
-          </div>
-
-          <article
-            class="next-worship"
-            aria-labelledby="judul-jadwal-hero"
-            @mouseenter="hentikanCarousel"
-            @mouseleave="mulaiCarousel"
-            @focusin="carouselDijeda = true; hentikanCarousel()"
-          >
-            <p class="kicker">Jadwal ibadah</p>
-            <template v-if="jadwalPending">
-              <h2 id="judul-jadwal-hero">Memuat jadwal ibadah...</h2>
-            </template>
-            <template v-else-if="jadwalAktif">
-              <Transition name="schedule-slide" mode="out-in">
-                <div :key="jadwalAktif.idJadwal" class="schedule-slide-content">
-                  <p class="schedule-status">{{ indeksJadwalAktif === 0 ? 'Ibadah terdekat' : 'Jadwal berikutnya' }}</p>
-                  <p class="worship-day">{{ formatHari(jadwalAktif.tanggal) }}</p>
-                  <h2 id="judul-jadwal-hero">{{ jadwalAktif.judul }}</h2>
-                  <p class="worship-time">{{ formatWaktu(jadwalAktif.waktu) }}</p>
-                  <p class="worship-place">{{ jadwalAktif.tempat }}</p>
-                </div>
-              </Transition>
-              <div v-if="jadwalUntukHero.length > 1" class="schedule-controls">
-                <div class="schedule-progress" aria-live="polite">
-                  <span class="schedule-count">{{ String(indeksJadwalAktif + 1).padStart(2, '0') }} / {{ String(jadwalUntukHero.length).padStart(2, '0') }}</span>
-                  <div class="schedule-lines" aria-hidden="true">
-                    <span
-                      v-for="jadwal in jadwalUntukHero"
-                      :key="jadwal.idJadwal"
-                      :class="{ active: jadwal.idJadwal === jadwalAktif.idJadwal }"
-                    />
-                  </div>
-                </div>
-                <div class="carousel-arrows">
-                  <button type="button" aria-label="Tampilkan jadwal sebelumnya" @click="jadwalSebelumnya">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
-                  </button>
-                  <button type="button" aria-label="Tampilkan jadwal berikutnya" @click="tampilkanJadwal((indeksJadwalAktif + 1) % jadwalUntukHero.length)">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-                  </button>
-                </div>
-              </div>
-            </template>
-            <template v-else>
-              <h2 id="judul-jadwal-hero">Jadwal ibadah sedang diperbarui</h2>
-              <p class="worship-place">Silakan hubungi gereja untuk jadwal minggu ini.</p>
-            </template>
-            <div class="hero-actions">
-              <a
-                v-if="gereja.mapsUrl"
-                :href="gereja.mapsUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-light"
-              >
-                Lihat lokasi di peta
-              </a>
-              <span v-else class="btn btn-light disabled" aria-disabled="true">Peta segera tersedia</span>
-              <a href="#datang-pertama" class="text-action">Panduan datang pertama kali</a>
-            </div>
+      <div class="home-container hero-layout">
+        <div><p class="eyebrow">GKII Jajar • Surakarta</p><h1>Bertumbuh dalam Firman,<br class="desktop-break"> Melayani dengan Kasih.</h1></div>
+        <div class="hero-description"><p>GKII Jajar Solo adalah bagian dari {{ sinode.nama }}. Datang beribadah, berjumpa dengan komunitas, dan temukan ruang untuk melayani bersama.</p><div class="hero-actions"><a href="#jadwal" class="pill pill-lime">Lihat Jadwal Pelayanan</a><NuxtLink to="/profil-gereja" class="pill pill-outline">Profil Gereja</NuxtLink></div></div>
+      </div>
+    </section>
+    <section class="section-space section-rule">
+      <div class="home-container editorial-grid">
+        <div><p class="eyebrow">Pengenalan</p><h2>Rumah Doa &amp;<br> Persekutuan</h2></div>
+        <div class="intro-copy"><p>{{ gereja.kalimatKhas }} GKII Jajar Solo hadir sebagai ruang untuk beribadah, bersekutu, dan melayani bersama.</p><p class="muted">{{ sinode.nama }} bertumbuh sejak {{ sinode.sejak }} dengan visi “{{ sinode.visi }}”. Tema {{ sinode.tema }} berakar pada {{ sinode.ayat }}.</p><NuxtLink to="/profil-gereja" class="text-link">Baca Sejarah &amp; Visi Misi <span aria-hidden="true">→</span></NuxtLink></div>
+      </div>
+    </section>
+    <section id="jadwal" class="section-space section-rule">
+      <div class="home-container editorial-grid editorial-grid--reverse">
+        <div><p class="eyebrow">Pelayanan</p><h2>Kehidupan Bergereja</h2><p class="muted">Waktu untuk hadir bersama dalam ibadah dan persekutuan setiap minggu.</p><NuxtLink to="/jadwal-pelayanan" class="text-link">Lihat jadwal lengkap <span aria-hidden="true">→</span></NuxtLink></div>
+        <div>
+          <p v-if="jadwalPending" class="state-message" role="status">Memuat jadwal pelayanan…</p>
+          <p v-else-if="jadwalError" class="state-message" role="alert">Jadwal belum dapat dimuat. Silakan coba kembali nanti.</p>
+          <ol v-else-if="jadwalMingguan.length" class="service-list"><li v-for="(jadwal, index) in jadwalMingguan" :key="jadwal.idJadwal"><span class="service-number">{{ String(index + 1).padStart(2, '0') }}</span><div><h3>{{ jadwal.judul }}</h3><p>{{ formatHari(jadwal.tanggal) }} · {{ formatWaktu(jadwal.waktu) }} · {{ jadwal.tempat }}</p><p v-if="jadwal.deskripsi">{{ jadwal.deskripsi }}</p></div></li></ol>
+          <p v-else class="state-message">Jadwal mingguan belum tersedia.</p>
+        </div>
+      </div>
+    </section>
+    <section class="section-space section-rule">
+      <div class="home-container">
+        <div class="section-heading"><div><p class="eyebrow">Dokumentasi Kegiatan</p><h2>Momen Kebersamaan Jemaat</h2></div><NuxtLink to="/kegiatan" class="pill pill-white">Lihat Semua Kegiatan</NuxtLink></div>
+        <p v-if="kegiatanPending" class="state-message" role="status">Memuat kegiatan…</p>
+        <p v-else-if="kegiatanError" class="state-message" role="alert">Kegiatan belum dapat dimuat. Silakan coba kembali nanti.</p>
+        <div v-else-if="kegiatanUnggulan.length" class="event-grid">
+          <article v-for="kegiatan in kegiatanUnggulan" :key="kegiatan.idKegiatan" class="event-card">
+            <img v-if="kegiatan.gambar" :src="kegiatan.gambar" :alt="kegiatan.judul" loading="lazy">
+            <div v-else class="event-placeholder"><UiIcon name="calendar" /><span>Dokumentasi belum tersedia</span></div>
+            <div class="event-copy"><p class="eyebrow">{{ formatTanggal(kegiatan.tanggal) }}</p><h3>{{ kegiatan.judul }}</h3><p>{{ kegiatan.tempat }} · {{ formatWaktu(kegiatan.waktu) }}</p><p v-if="kegiatan.deskripsi" class="excerpt">{{ kegiatan.deskripsi }}</p></div>
           </article>
         </div>
+        <p v-else class="state-message">Kegiatan berikutnya sedang disiapkan.</p>
       </div>
     </section>
-
-    <section class="sinode-section section-space bg-white">
-      <div class="container">
-        <div class="sinode-layout">
-          <div>
-            <p class="kicker">Dalam keluarga GKII</p>
-            <h2 class="display-heading">Satu sinode, hadir di banyak tempat.</h2>
-          </div>
-          <div class="sinode-copy">
-            <p>
-              {{ sinode.nama }} bertumbuh sejak {{ sinode.sejak }} dengan visi
-              “{{ sinode.visi }}”. Tema sinode, {{ sinode.tema }}, berakar pada
-              {{ sinode.ayat }}.
-            </p>
-            <a :href="sinode.situs" target="_blank" rel="noopener noreferrer" class="text-action">
-              Kunjungi situs GKII pusat
-            </a>
-          </div>
-        </div>
+    <section class="section-space">
+      <div class="home-container bulletin-grid">
+        <article class="bulletin">
+          <div class="bulletin-heading"><h2>Informasi Terbaru</h2><NuxtLink to="/informasi">Semua Informasi</NuxtLink></div>
+          <p v-if="informasiPending" class="state-message" role="status">Memuat informasi…</p>
+          <p v-else-if="informasiError" class="state-message" role="alert">Informasi belum dapat dimuat. Silakan coba kembali nanti.</p>
+          <div v-else-if="informasiTerbaru.length" class="news-list"><div v-for="informasi in informasiTerbaru" :key="informasi.idInformasi" class="bulletin-row"><p class="eyebrow">{{ formatTanggal(informasi.tanggalPublikasi) }}</p><h3>{{ informasi.judul }}</h3><p class="excerpt">{{ informasi.konten }}</p></div></div>
+          <p v-else class="state-message">Belum ada informasi terbaru.</p>
+          <NuxtLink to="/informasi" class="text-link bulletin-link">Baca Informasi Selengkapnya <span aria-hidden="true">→</span></NuxtLink>
+        </article>
+        <article class="bulletin" @mouseenter="hentikanCarousel" @mouseleave="mulaiCarousel" @focusin="carouselDijeda = true; hentikanCarousel()">
+          <div class="bulletin-heading"><h2>Jadwal Pelayanan Terdekat</h2><NuxtLink to="/jadwal-pelayanan">Lihat Jadwal</NuxtLink></div>
+          <p v-if="jadwalPending" class="state-message" role="status">Memuat jadwal…</p>
+          <p v-else-if="jadwalError" class="state-message" role="alert">Jadwal belum dapat dimuat. Silakan coba kembali nanti.</p>
+          <template v-else-if="jadwalAktif">
+            <div class="bulletin-row featured-schedule"><div><h3>{{ jadwalAktif.judul }}</h3><p>{{ jadwalAktif.tempat }}</p><p>{{ formatTanggal(jadwalAktif.tanggal) }}</p></div><span class="time-badge">{{ formatWaktu(jadwalAktif.waktu) }}</span></div>
+            <div v-if="jadwalUntukHero.length > 1" class="schedule-controls"><span>{{ indeksJadwalAktif + 1 }} / {{ jadwalUntukHero.length }}</span><div><button aria-label="Tampilkan jadwal sebelumnya" @click="jadwalSebelumnya">←</button><button aria-label="Tampilkan jadwal berikutnya" @click="tampilkanJadwal((indeksJadwalAktif + 1) % jadwalUntukHero.length)">→</button></div></div>
+          </template>
+          <p v-else class="state-message">Jadwal pelayanan belum tersedia.</p>
+          <NuxtLink to="/jadwal-pelayanan" class="text-link bulletin-link">Buka Jadwal Pelayanan <span aria-hidden="true">→</span></NuxtLink>
+        </article>
       </div>
-    </section>
-
-    <section id="datang-pertama" class="first-visit section-space bg-white">
-      <div class="container">
-        <div class="row g-5 align-items-start">
-          <div class="col-lg-5">
-            <p class="kicker">Pertama kali datang?</p>
-            <h2 class="display-heading">Kami ingin kamu datang dengan tenang.</h2>
-            <p class="section-copy">Berikut hal praktis yang perlu kamu ketahui sebelum datang ke ibadah di GKII Jajar Solo.</p>
-          </div>
-          <div class="col-lg-7">
-            <ol class="visit-steps">
-              <li>
-                <strong>Parkir di halaman gereja</strong>
-                <span>Parkir tersedia di halaman gereja. Datang lebih awal agar lebih leluasa.</span>
-              </li>
-              <li>
-                <strong>Sapa tim penyambut</strong>
-                <span>Tim penyambut siap membantu menunjukkan tempat duduk, ruang anak, dan informasi kegiatan gereja.</span>
-              </li>
-              <li>
-                <strong>Ibadah dan pelayanan anak</strong>
-                <span>Anak-anak dapat mengikuti pelayanan sesuai usia. Bila membutuhkan bantuan khusus, beri tahu tim penyambut saat tiba.</span>
-              </li>
-            </ol>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="jadwal" class="weekly-schedule section-space">
-      <div class="container">
-        <div class="schedule-heading">
-          <div>
-            <p class="kicker">Jadwal mingguan</p>
-            <h2 class="display-heading">Waktu untuk hadir bersama.</h2>
-          </div>
-          <NuxtLink to="/jadwal-pelayanan" class="btn btn-outline-site">Lihat jadwal lengkap</NuxtLink>
-        </div>
-
-        <div v-if="jadwalMingguan.length" class="schedule-list">
-          <article v-for="jadwal in jadwalMingguan" :key="jadwal.idJadwal" class="schedule-row">
-            <p class="schedule-day">{{ formatHari(jadwal.tanggal) }}</p>
-            <div><h3>{{ jadwal.judul }}</h3><p v-if="jadwal.deskripsi" class="mb-0">{{ jadwal.deskripsi }}</p></div>
-            <p class="schedule-time">{{ formatWaktu(jadwal.waktu) }}</p>
-            <p class="schedule-place">{{ jadwal.tempat }}</p>
-          </article>
-        </div>
-        <div v-else class="schedule-empty">
-          <p>Jadwal mingguan belum diisi dari panel admin.</p>
-          <NuxtLink to="/jadwal-pelayanan" class="text-action">Buka halaman jadwal</NuxtLink>
-        </div>
-      </div>
-    </section>
-
-    <section class="updates section-space bg-white">
-      <div class="container">
-        <div class="row g-5">
-          <div class="col-lg-7">
-            <p class="kicker">Kegiatan</p>
-            <h2 class="display-heading small-heading">Yang akan berlangsung.</h2>
-            <div class="updates-list">
-              <article v-for="kegiatan in kegiatanUnggulan" :key="kegiatan.idKegiatan" class="update-row">
-                <img v-if="kegiatan.gambar" :src="kegiatan.gambar" :alt="kegiatan.judul" loading="lazy">
-                <div v-else class="photo-placeholder" aria-label="Ilustrasi kegiatan gereja">GKII<br>Jajar Solo</div>
-                <div><p class="update-meta">{{ formatTanggal(kegiatan.tanggal) }} · {{ formatWaktu(kegiatan.waktu) }}</p><h3>{{ kegiatan.judul }}</h3><p class="mb-0">{{ kegiatan.tempat }}</p></div>
-              </article>
-              <div v-if="!kegiatanUnggulan.length" class="content-empty">
-                <strong>Kegiatan berikutnya sedang disiapkan.</strong>
-                <p>Silakan lihat jadwal pelayanan atau hubungi kami untuk informasi terbaru.</p>
-                <NuxtLink to="/jadwal-pelayanan" class="text-action">Lihat jadwal pelayanan</NuxtLink>
-              </div>
-            </div>
-          </div>
-          <div class="col-lg-5">
-            <p class="kicker">Informasi</p>
-            <h2 class="display-heading small-heading">Kabar gereja.</h2>
-            <div class="news-list">
-              <article v-for="informasi in informasiTerbaru" :key="informasi.idInformasi"><p class="update-meta">{{ informasi.kategori }} · {{ formatTanggal(informasi.tanggalPublikasi) }}</p><h3>{{ informasi.judul }}</h3><p class="mb-0">{{ informasi.konten }}</p></article>
-              <div v-if="!informasiTerbaru.length" class="content-empty">
-                <strong>Kabar gereja akan hadir di sini.</strong>
-                <p>Ikuti kanal komunikasi gereja untuk pengumuman dan informasi pelayanan.</p>
-                <a :href="gereja.instagramUrl" target="_blank" rel="noopener noreferrer" class="text-action">Ikuti Instagram gereja</a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="lokasi" class="location-section section-space">
-      <div class="container"><div class="row g-5 align-items-stretch">
-        <div class="col-lg-6"><div class="location-copy"><p class="kicker">Lokasi dan kontak</p><h2 class="display-heading">Temukan kami di Jajar, Solo.</h2><address>{{ gereja.alamat }}</address><p>{{ gereja.petunjukDatang }}</p><div class="contact-list"><a :href="gereja.whatsappUrl" target="_blank" rel="noopener noreferrer"><strong>WhatsApp</strong><span>{{ gereja.whatsapp }}</span></a><a :href="gereja.instagramUrl" target="_blank" rel="noopener noreferrer"><strong>Instagram</strong><span>{{ gereja.instagram }}</span></a><a :href="`mailto:${gereja.email}`"><strong>Email</strong><span>{{ gereja.email }}</span></a></div><a v-if="gereja.mapsUrl" :href="gereja.mapsUrl" target="_blank" rel="noopener noreferrer" class="btn btn-site">Buka peta</a><span v-else class="btn btn-site disabled" aria-disabled="true">Peta segera tersedia</span></div></div>
-        <div class="col-lg-6">
-          <iframe
-            v-if="gereja.mapEmbedUrl"
-            class="map-frame"
-            :src="gereja.mapEmbedUrl"
-            title="Peta lokasi GKII Jajar Solo"
-            loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade"
-          />
-          <div v-else class="map-placeholder" role="img" aria-label="Peta lokasi GKII Jajar Solo"><strong>Peta lokasi</strong><span>Lokasi gereja akan ditampilkan di sini.</span></div>
-        </div>
-      </div></div>
     </section>
   </div>
 </template>
 
 <style scoped>
-.homepage { background: var(--site-paper); color: var(--site-ink); }
-.arrival-hero { background: linear-gradient(90deg, rgb(35 71 61 / 96%) 0%, rgb(35 71 61 / 90%) 47%, rgb(35 71 61 / 64%) 100%), url('/images/church-hero-placeholder.png') center / cover no-repeat; color: white; padding: clamp(4rem, 9vw, 7.5rem) 0; }
-.hero-layout { align-items: center; display: grid; gap: clamp(2.5rem, 7vw, 7rem); grid-template-columns: minmax(0, 1.1fr) minmax(18rem, 0.9fr); }
-.kicker { color: var(--site-rust); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 1rem; text-transform: none; }
-.arrival-hero .kicker { color: #d5e5d8; }
-.hero-copy-wrap h1, .display-heading { font-family: var(--site-display); font-weight: 500; letter-spacing: -0.035em; line-height: 1.1; }
-.hero-copy-wrap h1 { font-size: clamp(2.75rem, 6vw, 5.4rem); max-width: 12ch; }
-.hero-intro { color: #e2eee4; font-size: 1.15rem; max-width: 36rem; }.hero-note { color: rgb(226 238 228 / 86%); font-size: 0.95rem; margin: 1.5rem 0 0; max-width: 32rem; }.hero-primary-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem; }
-.next-worship { border-top: 3px solid var(--site-rust); padding: 2rem 0 0; }
-.next-worship h2 { font-family: var(--site-display); font-size: clamp(2rem, 3vw, 3rem); font-weight: 500; line-height: 1.1; }
-.schedule-slide-content { min-height: 13rem; }.schedule-status { color: #d5e5d8; font-size: 0.9rem; font-weight: 700; margin: 0 0 1.15rem; }.worship-day { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.35rem; }.worship-time { font-size: 1.4rem; font-weight: 700; margin: 1.25rem 0 0.2rem; }.worship-place { color: #d5e5d8; margin-bottom: 1.5rem; }.schedule-controls { align-items: center; display: flex; justify-content: space-between; margin: 0 0 1.25rem; }.schedule-progress { align-items: center; display: flex; gap: 1.25rem; }.schedule-count { color: #d5e5d8; font-size: 0.82rem; font-variant-numeric: tabular-nums; letter-spacing: 0.08em; white-space: nowrap; }.schedule-lines { display: flex; gap: 0.35rem; }.schedule-lines span { background: rgb(255 255 255 / 35%); display: block; height: 1px; transition: background-color 160ms ease; width: 2.4rem; }.schedule-lines span.active { background: white; }.carousel-arrows { display: flex; gap: 0.65rem; }.carousel-arrows button { align-items: center; background: transparent; border: 1px solid rgb(255 255 255 / 58%); border-radius: 50%; color: white; display: inline-flex; height: 2.85rem; justify-content: center; padding: 0; transition: background-color 160ms ease, border-color 160ms ease; width: 2.85rem; }.carousel-arrows button:hover { background: rgb(255 255 255 / 12%); border-color: white; }.carousel-arrows svg { fill: none; height: 1.05rem; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; width: 1.05rem; }.schedule-slide-enter-active, .schedule-slide-leave-active { transition: opacity 250ms ease, transform 250ms ease; }.schedule-slide-enter-from { opacity: 0; transform: translateX(1rem); }.schedule-slide-leave-to { opacity: 0; transform: translateX(-1rem); }
-.hero-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 1rem; }.text-action { color: inherit; font-weight: 700; text-decoration-thickness: 2px; text-underline-offset: 0.25rem; }.btn.disabled { cursor: not-allowed; opacity: 0.65; pointer-events: none; }
-.section-space { padding: clamp(4rem, 8vw, 7rem) 0; }.display-heading { color: var(--site-ink); font-size: clamp(2.25rem, 4vw, 4rem); max-width: 15ch; }.section-copy { color: var(--site-muted); font-size: 1.1rem; max-width: 34rem; }
-.sinode-section { border-top: 1px solid var(--site-line); }.sinode-layout { display: grid; gap: clamp(2rem, 7vw, 7rem); grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.9fr); }.sinode-copy { border-top: 3px solid var(--site-rust); color: var(--site-muted); font-size: 1.1rem; padding-top: 1.5rem; }.sinode-copy p { max-width: 34rem; }
-.visit-steps { border-top: 1px solid var(--site-line); list-style: none; margin: 0; padding: 0; }.visit-steps li { border-bottom: 1px solid var(--site-line); display: grid; gap: 0.75rem; grid-template-columns: minmax(12rem, 0.8fr) minmax(0, 1.2fr); padding: 1.25rem 0; }.visit-steps strong { color: var(--site-ink); }.visit-steps span { color: var(--site-muted); }
-.weekly-schedule { background: var(--site-paper-deep); }.schedule-heading { align-items: end; display: flex; gap: 2rem; justify-content: space-between; margin-bottom: 2.5rem; }.schedule-list { border-top: 1px solid var(--site-line); }.schedule-row { align-items: baseline; border-bottom: 1px solid var(--site-line); display: grid; gap: 1.25rem; grid-template-columns: 8rem minmax(0, 1fr) 7rem 11rem; padding: 1.5rem 0; }.schedule-row h3 { font-size: 1.15rem; margin: 0 0 0.35rem; }.schedule-row p { color: var(--site-muted); margin: 0; }.schedule-day, .schedule-time { color: var(--site-ink) !important; font-weight: 700; }.schedule-time { text-align: right; }.schedule-place { text-align: right; }.schedule-empty { border: 1px dashed var(--site-line); max-width: 42rem; padding: 1.5rem; }
-.btn-site { --bs-btn-bg: var(--site-green); --bs-btn-border-color: var(--site-green); --bs-btn-color: white; --bs-btn-hover-bg: var(--site-green-dark); --bs-btn-hover-border-color: var(--site-green-dark); border-radius: 0.2rem; font-weight: 700; }.btn-outline-site { --bs-btn-color: var(--site-ink); --bs-btn-border-color: var(--site-ink); --bs-btn-hover-bg: var(--site-ink); --bs-btn-hover-border-color: var(--site-ink); --bs-btn-hover-color: white; border-radius: 0.2rem; font-weight: 700; }
-.small-heading { font-size: clamp(1.9rem, 3vw, 2.8rem); }.updates-list, .news-list { border-top: 1px solid var(--site-line); }.update-row { border-bottom: 1px solid var(--site-line); display: grid; gap: 1.25rem; grid-template-columns: 9rem 1fr; padding: 1.25rem 0; }.update-row img, .photo-placeholder { aspect-ratio: 4 / 3; background: var(--site-green); color: white; object-fit: cover; padding: 1rem; }.photo-placeholder { align-items: center; display: flex; font-family: var(--site-display); font-size: 1.2rem; justify-content: center; line-height: 1.15; text-align: center; }.update-row h3, .news-list h3 { font-size: 1.15rem; margin: 0.25rem 0; }.update-meta { color: var(--site-rust); font-size: 0.86rem; font-weight: 700; margin-bottom: 0.25rem; }.news-list article { border-bottom: 1px solid var(--site-line); padding: 1.1rem 0; }.news-list p:not(.update-meta) { color: var(--site-muted); }.content-empty { color: var(--site-muted); padding: 1.5rem 0; }.content-empty p { margin: 0.35rem 0 0.85rem; }
-.location-section { background: var(--site-ink); color: white; }.location-section .display-heading { color: white; }.location-section .kicker { color: #b9d4bf; }.location-copy { height: 100%; }.location-copy address { font-size: 1.15rem; font-style: normal; font-weight: 700; max-width: 30rem; }.location-copy > p { color: #d8e1e4; max-width: 34rem; }.contact-list { border-top: 1px solid rgb(255 255 255 / 25%); display: grid; gap: 0.75rem; margin: 2rem 0; padding-top: 1rem; }.contact-list a { align-items: baseline; color: white; display: flex; gap: 1rem; justify-content: space-between; text-decoration-color: rgb(255 255 255 / 45%); text-underline-offset: 0.25rem; }.contact-list a:hover { color: #d5e5d8; text-decoration-thickness: 2px; }.contact-list span { color: #d8e1e4; text-align: right; }.map-frame, .map-placeholder { border: 0; display: block; height: 100%; min-height: 20rem; width: 100%; }.map-placeholder { align-items: center; background: var(--site-paper-deep); color: var(--site-ink); display: flex; flex-direction: column; justify-content: center; padding: 2rem; text-align: center; }.map-placeholder span { color: var(--site-muted); margin-top: 0.5rem; max-width: 20rem; }
-@media (max-width: 991.98px) { .hero-layout, .sinode-layout { grid-template-columns: 1fr; }.schedule-row { grid-template-columns: 7rem minmax(0, 1fr) 7rem; }.schedule-place { grid-column: 2 / -1; text-align: left; } }
-@media (max-width: 575.98px) { .arrival-hero { padding: 4rem 0; }.visit-steps li, .schedule-row { grid-template-columns: 1fr; gap: 0.5rem; }.schedule-time, .schedule-place { grid-column: auto; text-align: left; }.schedule-heading { align-items: start; flex-direction: column; }.hero-actions, .hero-primary-actions { align-items: stretch; flex-direction: column; }.hero-actions .btn, .hero-primary-actions .btn { width: fit-content; }.contact-list a { align-items: start; flex-direction: column; gap: 0.2rem; }.contact-list span { text-align: left; }.schedule-slide-content { min-height: 14.5rem; } }
-@media (prefers-reduced-motion: reduce) { .schedule-slide-enter-active, .schedule-slide-leave-active, .schedule-dot { transition: none; } }
+.homepage{background:var(--color-canvas);color:var(--color-text)}
+.home-container{width:100%;max-width:1440px;margin-inline:auto;padding-inline:32px}
+.arrival-hero{min-height:640px;display:flex;align-items:flex-end;padding-block:80px;background:linear-gradient(180deg,rgb(17 17 17 / 18%) 0%,rgb(17 17 17 / 30%) 35%,var(--color-primary) 100%),url('/images/church-hero-placeholder.png') center 40%/cover no-repeat;color:white}
+.hero-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:end;gap:48px}
+.eyebrow{font:700 .72rem/1.5 var(--gkii-font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--color-muted);margin:0 0 16px}
+.arrival-hero .eyebrow{color:var(--site-accent)}
+h1{font-size:clamp(2.5rem,4.2vw,4.5rem);line-height:1.16;letter-spacing:-.035em;margin:24px 0 0}
+h2{font-size:clamp(1.9rem,2.6vw,2.5rem);line-height:1.3;margin:0 0 20px}
+h3{font-family:var(--gkii-font-body);font-size:1.15rem;line-height:1.4;margin:0 0 6px}
+.hero-description p{color:#e6e6e2;font-size:.95rem;line-height:1.7;margin:0 0 18px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px}
+.pill{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:11px 23px;border:1px solid transparent;border-radius:var(--radius-md);text-decoration:none;font-size:.8rem;font-weight:700;line-height:1.5;transition:background .15s}
+.pill-lime{background:var(--site-accent);color:#111}.pill-lime:hover{background:#c9f48c;color:#111}
+.pill-outline{border-color:#ffffff70;color:white}.pill-outline:hover{background:#ffffff15;color:white}
+.pill-white{background:white;border-color:var(--site-line);color:#111}.pill-white:hover{background:var(--site-paper-deep);color:#111}
+.section-space{padding-block:80px}.section-rule{border-bottom:1px solid var(--site-line)}
+.editorial-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:48px}.editorial-grid--reverse> :first-child{order:2}.editorial-grid--reverse> :last-child{order:1}
+.muted,.service-list p,.event-copy>p:not(.eyebrow),.bulletin-row>p,.featured-schedule p{color:var(--color-muted);font-size:.875rem;line-height:1.6}
+.intro-copy{max-width:760px}.intro-copy>p{line-height:1.75;margin-bottom:20px}
+.text-link{display:inline-flex;align-items:center;gap:16px;min-height:44px;color:var(--site-ink);font-size:.85rem;font-weight:700;text-decoration:none;border:0;border-bottom:1px solid currentColor;background:none;padding:8px 0;width:fit-content}
+.text-link:hover{color:var(--site-green)}.text-link span{font-size:1.25rem}
+.service-list{list-style:none;padding:0;margin:0;border-top:1px solid var(--site-line)}
+.service-list li{display:grid;grid-template-columns:88px minmax(0,1fr);gap:24px;padding:24px 0;border-bottom:1px solid var(--site-line)}
+.service-number{font-size:.75rem;font-weight:700;color:var(--site-muted);padding-top:6px}
+.service-list h3{font-size:1.5rem}.service-list p{margin:0 0 4px}
+.section-heading{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:32px}.section-heading h2{margin:0}.section-heading>.pill{flex-shrink:0}
+.event-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.event-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);overflow:hidden}
+.event-card img,.event-placeholder{width:100%;aspect-ratio:8/5;object-fit:cover;display:block}
+.event-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#e5e8df;color:var(--site-muted);font-size:.8rem}.event-placeholder svg{width:32px;height:32px}
+.event-copy{padding:24px}.event-copy .eyebrow{font-size:.67rem;margin-bottom:12px}.event-copy p:last-child{margin-bottom:0}
+.excerpt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.bulletin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+.bulletin{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:32px;display:flex;flex-direction:column;min-height:340px}
+.bulletin-heading{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:12px}
+.bulletin-heading h2{font:700 .72rem/1.5 var(--gkii-font-body);text-transform:uppercase;letter-spacing:.04em;color:var(--site-muted)}
+.bulletin-heading a{font-size:.78rem;font-weight:700;color:var(--site-ink);text-decoration:none;flex-shrink:0;padding-block:12px}
+.bulletin-row{padding:20px 0;border-bottom:1px solid var(--site-line)}.bulletin-row:last-child{border:0}
+.bulletin-row .eyebrow{font-size:.7rem;margin-bottom:6px}.bulletin-row p{margin-bottom:4px}
+.featured-schedule{display:flex;align-items:start;gap:16px;justify-content:space-between}
+.time-badge{background:var(--site-paper-deep);border-radius:999px;padding:4px 12px;font-size:.7rem;font-weight:700;white-space:nowrap}
+.bulletin-link{margin-top:auto;padding-top:24px;border:0}
+.schedule-controls{display:flex;align-items:center;justify-content:space-between;color:var(--site-muted);font-size:.75rem;margin-bottom:24px}
+.schedule-controls button{width:44px;height:44px;background:white;border:1px solid var(--site-line);border-radius:50%;margin-left:8px;color:var(--site-ink)}
+.state-message{padding:20px 0;color:var(--site-muted);border-top:1px solid var(--site-line);margin:0;min-height:0}
+@media(min-width:1600px){.arrival-hero{min-height:720px}}
+@media(max-width:991.98px){.hero-layout{grid-template-columns:1fr;gap:24px}.hero-description{max-width:580px}.arrival-hero{padding-block:56px}.editorial-grid{grid-template-columns:1fr;gap:32px}.editorial-grid--reverse> :first-child,.editorial-grid--reverse> :last-child{order:initial}.event-grid{gap:16px}.event-copy{padding:18px}.bulletin{padding:24px}.bulletin-grid{gap:20px}.bulletin-heading{flex-wrap:wrap;gap:0}.section-space{padding-block:64px}}
+@media(max-width:575.98px){.home-container{padding-inline:20px}.arrival-hero{min-height:620px;padding-block:40px;background-position:55% center}h1{font-size:2.55rem;line-height:1.12;margin-top:16px}.desktop-break{display:none}.hero-description p{font-size:.875rem}.hero-actions{gap:8px}.pill{padding-inline:18px}.section-space{padding-block:48px}.section-heading{align-items:start;flex-direction:column;gap:16px}.event-grid,.bulletin-grid{grid-template-columns:1fr}.service-list li{grid-template-columns:28px minmax(0,1fr);gap:16px}.service-list h3{font-size:1.25rem}.bulletin{padding:24px;min-height:300px}.featured-schedule{flex-wrap:wrap}.section-heading h2{max-width:14ch}}
+@media(prefers-reduced-motion:reduce){.pill{transition:none}}
 </style>

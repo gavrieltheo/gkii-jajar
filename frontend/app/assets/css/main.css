@@ -2,23 +2,25 @@
 
 :root {
   /* Identitas publik GKII Jajar Solo: tenang, lokal, dan mudah dibaca. */
-  --site-ink: #182126;
-  --site-green: #2f5d50;
-  --site-green-dark: #23473d;
-  --site-paper: #f4f1e8;
-  --site-paper-deep: #ece7da;
-  --site-rust: #a94a37;
-  --site-muted: #556168;
-  --site-line: #cbd0c6;
+  --site-ink: #111111;
+  --site-green: #526845;
+  --site-green-dark: #263a2b;
+  --site-paper: #f4f4ee;
+  --site-paper-deep: #e7f8b8;
+  --site-rust: #6c5a1a;
+  --site-accent: #b8e968;
+  --site-muted: #68705f;
+  --site-line: #d9ded3;
 
   --gkii-navy-900: var(--site-ink);
-  --gkii-navy-700: #34464f;
+  --gkii-navy-700: #263a2b;
   --gkii-green-900: var(--site-green);
   --gkii-green-700: var(--site-green-dark);
-  --gkii-green-100: #deebe3;
-  --gkii-gold-500: var(--site-rust);
-  --gkii-gold-100: #f3e5df;
-  --gkii-red-700: #a62b25;
+  --gkii-green-100: #e7f8b8;
+  --gkii-gold-500: #6c5a1a;
+  --gkii-gold-100: #f3f7df;
+  --gkii-accent: #b8e968;
+  --gkii-red-700: #b94a48;
   --gkii-cream: var(--site-paper);
   --gkii-surface: #ffffff;
   --gkii-text: var(--site-ink);
@@ -27,6 +29,28 @@
   --gkii-font-display: 'Lora', Georgia, serif;
   --gkii-font-body: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
   --site-display: 'Lora', Georgia, serif;
+
+  --color-primary: var(--gkii-primary, var(--gkii-navy-900));
+  --color-primary-dark: var(--gkii-primary-dark, var(--gkii-navy-700));
+  --color-accent: var(--gkii-accent);
+  --color-accent-soft: var(--gkii-green-100);
+  --color-canvas: var(--gkii-cream);
+  --color-surface: var(--gkii-surface);
+  --color-text: var(--gkii-text);
+  --color-muted: var(--gkii-muted);
+  --color-border: var(--gkii-border);
+  --color-danger: var(--gkii-red-700);
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
 }
 
 html {
@@ -58,7 +82,7 @@ button {
 
 a:focus-visible,
 button:focus-visible {
-  outline: 3px solid var(--gkii-gold-500);
+  outline: 3px solid var(--color-primary);
   outline-offset: 3px;
 }
 
@@ -69,16 +93,33 @@ button:focus-visible {
   --bs-btn-hover-color: #ffffff;
   --bs-btn-hover-bg: var(--gkii-navy-700);
   --bs-btn-hover-border-color: var(--gkii-navy-700);
-  --bs-btn-active-bg: #0d1946;
-  --bs-btn-active-border-color: #0d1946;
-  border-radius: 0.25rem;
+  --bs-btn-active-bg: var(--site-green-dark);
+  --bs-btn-active-border-color: var(--site-green-dark);
+  border-radius: var(--radius-sm);
   font-weight: 650;
-  padding: 0.65rem 1rem;
+  padding: 0.65rem var(--space-4);
+}
+
+.btn-outline-gkii {
+  --bs-btn-color: var(--gkii-text);
+  --bs-btn-border-color: var(--gkii-border);
+  --bs-btn-hover-color: var(--gkii-text);
+  --bs-btn-hover-bg: var(--gkii-cream);
+  --bs-btn-hover-border-color: var(--gkii-text);
+  border-radius: var(--radius-sm);
+  font-weight: 650;
+  padding: 0.65rem var(--space-4);
 }
 
 .text-gkii-green {
   color: var(--gkii-navy-900);
 }
+
+.admin-shell h2,.admin-shell h3,.admin-shell h4,.admin-shell h5,.admin-shell h6{font-family:var(--gkii-font-body)}
+.admin-shell .table th,.admin-shell .table td{padding:1rem 1.25rem;border-color:var(--gkii-border)}
+.admin-shell .btn,.admin-shell .form-control,.admin-shell .form-select{min-height:44px}
+.admin-shell .text-secondary{color:var(--gkii-muted)!important}
+.admin-shell .finance-value,.admin-shell .nominal{font-variant-numeric:tabular-nums}
 
 .bg-gkii-green {
   background-color: var(--gkii-navy-900);
