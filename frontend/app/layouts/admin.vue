@@ -174,14 +174,15 @@ async function logout() {
           class="sidebar-link"
           @click="tutupSidebar"
         >
-          Dashboard
+          <span class="sidebar-icon" aria-hidden="true"><UiIcon name="dashboard" /></span>
+          <span class="sidebar-link-label">Dashboard</span>
         </NuxtLink>
 
         <section v-for="group in navGroups" :key="group.label" class="sidebar-group">
           <button type="button" class="sidebar-group-label" :aria-expanded="!closedGroups.includes(group.label)" @click="toggleGroup(group.label)">
             <span class="sidebar-icon" aria-hidden="true"><UiIcon :name="group.icon" /></span>
             <span>{{ group.label }}</span>
-            <span aria-hidden="true">{{ closedGroups.includes(group.label) ? '⌄' : '⌃' }}</span>
+            <svg class="group-chevron" :class="{ 'is-closed': closedGroups.includes(group.label) }" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6" /></svg>
           </button>
 
           <NuxtLink
@@ -332,9 +333,9 @@ async function logout() {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: 0.35rem;
   overflow-y: auto;
-  padding: 1.15rem 0.75rem;
+  padding: 1.1rem 0.85rem;
 }
 
 .sidebar-link {
@@ -347,6 +348,7 @@ async function logout() {
   font: inherit;
   min-height: 2.65rem;
   padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-md);
   text-align: left;
   text-decoration: none;
   width: 100%;
@@ -365,7 +367,7 @@ async function logout() {
 .sidebar-group {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.1rem;
 }
 
 .sidebar-group-label {
@@ -382,10 +384,33 @@ async function logout() {
   letter-spacing: 0.02em;
   margin: 0 0 0.3rem;
   padding: 0.35rem 0.75rem;
+  width: 100%;
 }
 
+.sidebar-group-label:hover { background: var(--gkii-green-100); }
+.sidebar-group-label > span:nth-child(2) { flex: 1; }
+.group-chevron { height: 1rem; margin-left: auto; transition: transform 180ms ease; width: 1rem; }
+.group-chevron.is-closed { transform: rotate(-90deg); }
+
 .sidebar-child-link {
-  padding-left: 0.75rem;
+  margin-left: 0.7rem;
+  padding-left: 1.2rem;
+  position: relative;
+  width: calc(100% - 0.7rem);
+}
+
+.sidebar-child-link::before {
+  background: var(--gkii-border);
+  content: '';
+  height: calc(100% - 0.7rem);
+  left: 0.35rem;
+  position: absolute;
+  top: 0.35rem;
+  width: 1px;
+}
+
+.sidebar-child-link.router-link-active::before {
+  background: var(--gkii-accent-text);
 }
 
 .sidebar-icon {
@@ -410,6 +435,7 @@ async function logout() {
   justify-content: center;
   padding: 0;
   width: 2.25rem;
+  border-radius: var(--radius-md);
 }
 
 .sidebar-collapse-toggle svg {
@@ -457,6 +483,15 @@ async function logout() {
 .admin-sidebar.is-collapsed .sidebar-group-label {
   justify-content: center;
   padding-inline: 0;
+}
+
+.admin-sidebar.is-collapsed .sidebar-child-link {
+  margin-left: 0;
+  width: 100%;
+}
+
+.admin-sidebar.is-collapsed .sidebar-child-link::before {
+  display: none;
 }
 
 .admin-sidebar.is-collapsed .sidebar-icon {

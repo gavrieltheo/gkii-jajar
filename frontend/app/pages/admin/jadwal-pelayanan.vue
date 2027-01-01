@@ -465,7 +465,8 @@ definePageMeta({
 .data-panel {
   background: var(--gkii-surface);
   border: 1px solid var(--gkii-border);
-  box-shadow: 0 0.5rem 1.5rem rgb(18 63 50 / 6%);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
 }
 
 .data-panel-header {
@@ -474,12 +475,17 @@ definePageMeta({
 }
 
 th {
-  background: var(--gkii-cream);
+  background: var(--gkii-canvas);
   color: var(--gkii-green-900);
   font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+
+.table-responsive { overflow-x: auto; }
+table { min-width: 820px; }
+th, td { padding: 0.95rem 1.35rem; }
+tbody tr { border-color: var(--gkii-border); }
 
 .status-badge {
   border-radius: 999px;
@@ -534,7 +540,7 @@ textarea.form-control { min-height: auto; }
   padding: 0 0.9rem;
 }
 
-.close-button:hover { background: var(--gkii-cream); }
+.close-button:hover { background: var(--gkii-canvas); }
 
 .btn:focus-visible,
 .close-button:focus-visible,

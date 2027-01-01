@@ -340,7 +340,7 @@ definePageMeta({
 .error-state {
   background: var(--gkii-surface);
   border: 1px solid var(--gkii-border);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-lg);
 }
 
 .stat-card {
@@ -413,5 +413,5 @@ definePageMeta({
 </style>
 
 <style scoped>
-.finance-card,.balance-card{border-radius:.75rem}.balance-card .stat-label{color:#d9ded3}.content-card .list-group-item{padding:1.25rem 1.5rem!important}.content-card>p{padding:1.5rem}.stat-label{letter-spacing:.04em}.stat-card{min-height:10rem}.stat-value{margin-top:1.5rem}.finance-value{font-size:clamp(1.25rem,2vw,1.65rem)}
+.finance-card,.balance-card{border-radius:var(--radius-lg)}.balance-card .stat-label{color:#d9ded3}.content-card .list-group-item{padding:1.25rem 1.5rem!important}.content-card>p{padding:1.5rem}.stat-label{letter-spacing:.04em}.stat-card{min-height:10rem}.stat-value{margin-top:1.5rem}.finance-value{font-size:clamp(1.25rem,2vw,1.65rem)}
 </style>
