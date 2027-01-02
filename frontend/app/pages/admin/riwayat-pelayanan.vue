@@ -357,7 +357,7 @@ definePageMeta({
               <td>
                 <p class="mb-1">{{ riwayat.judulJadwal }}</p>
                 <p class="text-secondary small mb-0">
-                  {{ formatTanggal(riwayat.tanggalJadwal) }} ·
+                  {{ formatTanggal(riwayat.tanggalJadwal) }} &middot;
                   {{ formatWaktu(riwayat.waktuJadwal) }}
                 </p>
               </td>
@@ -365,7 +365,7 @@ definePageMeta({
                 <span class="peran-badge">{{ riwayat.peran }}</span>
               </td>
               <td class="text-secondary">
-                {{ riwayat.keterangan || '—' }}
+                {{ riwayat.keterangan || '&mdash;' }}
               </td>
               <td class="text-end">
                 <div class="d-inline-flex gap-2">
@@ -506,7 +506,7 @@ definePageMeta({
                   :key="jadwal.idJadwal"
                   :value="jadwal.idJadwal"
                 >
-                  {{ formatTanggal(jadwal.tanggal) }} — {{ jadwal.judul }}
+                  {{ formatTanggal(jadwal.tanggal) }} &mdash; {{ jadwal.judul }}
                 </option>
               </select>
               <div id="errorJadwal" class="invalid-feedback">
@@ -603,7 +603,8 @@ definePageMeta({
 .data-panel {
   background: var(--gkii-surface);
   border: 1px solid var(--gkii-border);
-  box-shadow: 0 0.5rem 1.5rem rgb(18 63 50 / 6%);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
 }
 
 .data-panel-header {
@@ -611,8 +612,16 @@ definePageMeta({
   padding: 1.25rem 1.5rem;
 }
 
+.table-responsive {
+  overflow-x: auto;
+}
+
+table {
+  min-width: 800px;
+}
+
 th {
-  background: var(--gkii-cream);
+  background: var(--gkii-canvas);
   color: var(--gkii-green-900);
   font-size: 0.75rem;
   letter-spacing: 0.08em;
@@ -681,7 +690,7 @@ textarea.form-control {
 }
 
 .close-button:hover {
-  background: var(--gkii-cream);
+  background: var(--gkii-canvas);
 }
 
 .btn:focus-visible,
