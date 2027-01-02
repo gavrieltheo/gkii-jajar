@@ -646,7 +646,8 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
 .data-panel {
   background: var(--gkii-surface);
   border: 1px solid var(--gkii-border);
-  box-shadow: 0 0.5rem 1.5rem rgb(18 63 50 / 6%);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
 }
 .filter-bar {
   align-items: center;
@@ -665,8 +666,12 @@ definePageMeta({ layout: "admin", middleware: ["admin"] });
   padding: 2rem !important;
   text-align: center;
 }
+.table-responsive {
+  overflow-x: auto;
+}
+
 th {
-  background: var(--gkii-cream);
+  background: var(--gkii-canvas);
   color: var(--gkii-green-900);
   font-size: 0.75rem;
   text-transform: uppercase;
